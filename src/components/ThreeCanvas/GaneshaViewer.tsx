@@ -89,6 +89,23 @@ function StaticMurtiFallback({ imageUrl }: { imageUrl: string }) {
   );
 }
 
+class CanvasErrorBoundary extends React.Component<{
+  children: React.ReactNode;
+}, {
+  hasError: boolean;
+}> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    // The static murti image remains visible if WebGL is unavailable.
+    return this.state.hasError ? null : this.props.children;
+  }
+}
+
 function MalaGarland({
   color,
   rotationSpeed
@@ -276,22 +293,24 @@ export const GaneshaViewer: React.FC<GaneshaViewerProps> = ({
         <StaticMurtiFallback imageUrl={murtiTextureUrl} />
 
         <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-          <Canvas
-            className="!h-full !w-full"
-            dpr={[1, 1.5]}
-            frameloop={reducedMotion ? 'demand' : 'always'}
-            camera={{ position: [0, 0.12, 4.6], fov: 42 }}
-            gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
-          >
-            <ambientLight intensity={1.25} />
-            <directionalLight position={[3, 4, 5]} intensity={1.7} />
-            <MalaGarland
-              color={activeColor}
-              rotationSpeed={reducedMotion ? 0 : autoRotateSpeed}
-            />
-            {!reducedMotion && <FloatingPetals show={showPetals} />}
-            <AngleCamera angle={activeAngle} />
-          </Canvas>
+          <CanvasErrorBoundary>
+            <Canvas
+              className="!h-full !w-full"
+              dpr={[1, 1.5]}
+              frameloop={reducedMotion ? 'demand' : 'always'}
+              camera={{ position: [0, 0.12, 4.6], fov: 42 }}
+              gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
+            >
+              <ambientLight intensity={1.25} />
+              <directionalLight position={[3, 4, 5]} intensity={1.7} />
+              <MalaGarland
+                color={activeColor}
+                rotationSpeed={reducedMotion ? 0 : autoRotateSpeed}
+              />
+              {!reducedMotion && <FloatingPetals show={showPetals} />}
+              <AngleCamera angle={activeAngle} />
+            </Canvas>
+          </CanvasErrorBoundary>
         </div>
 
         <div className="absolute left-4 top-4 z-10 flex max-w-[calc(100%-5.5rem)] items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-black/65 px-3 py-1.5 text-xs text-amber-200 backdrop-blur-md">
