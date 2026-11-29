@@ -1,10 +1,6 @@
-import React, { Suspense, useState, useRef, useMemo, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import {
-  PerformanceMonitor,
-  useTexture
-} from '@react-three/drei';
 import { useApp } from '../../context/AppContext';
 import {
   Rotate3D,
@@ -13,26 +9,79 @@ import {
   Eye,
   Compass,
   ShoppingBag,
-  Check,
-  Activity,
-  Gauge
+  ShieldCheck
 } from 'lucide-react';
 
+type MalaColor = 'rose' | 'marigold' | 'mogra' | 'orchid' | 'lotus';
+type ViewAngle = 'darshan' | 'mala' | 'diya' | 'full';
+
 interface GaneshaViewerProps {
-  malaColor?: 'rose' | 'marigold' | 'mogra' | 'orchid' | 'lotus';
+  malaColor?: MalaColor;
   autoRotateSpeed?: number;
-  onColorChange?: (color: 'rose' | 'marigold' | 'mogra' | 'orchid' | 'lotus') => void;
+  onColorChange?: (color: MalaColor) => void;
 }
+
+const malaOptions: Array<{
+  id: MalaColor;
+  name: string;
+  description: string;
+  primary: string;
+  secondary: string;
+}> = [
+  {
+    id: 'rose',
+    name: 'Red Rose & Mogra',
+    description: 'लाल गुलाब और सफेद मोगरे का रंग संयोजन',
+    primary: '#dc2626',
+    secondary: '#fff7ed'
+  },
+  {
+    id: 'marigold',
+    name: 'Marigold & Durva',
+    description: 'केसरिया गेंदे और पीले रंग का संयोजन',
+    primary: '#f97316',
+    secondary: '#eab308'
+  },
+  {
+    id: 'mogra',
+    name: 'White Mogra',
+    description: 'सफेद मोगरे और हल्के पीले रंग का संयोजन',
+    primary: '#ffffff',
+    secondary: '#fef08a'
+  },
+  {
+    id: 'orchid',
+    name: 'Purple Orchid',
+    description: 'बैंगनी ऑर्किड और गुलाबी रंग का संयोजन',
+    primary: '#a855f7',
+    secondary: '#f43f5e'
+  },
+  {
+    id: 'lotus',
+    name: 'Pink Lotus',
+    description: 'गुलाबी कमल और सफेद रंग का संयोजन',
+    primary: '#f43f5e',
+    secondary: '#ffffff'
+  }
+];
+
+const paletteByColor: Record<MalaColor, { primary: string; secondary: string }> = {
+  rose: { primary: '#dc2626', secondary: '#fff7ed' },
+  marigold: { primary: '#f97316', secondary: '#eab308' },
+  mogra: { primary: '#ffffff', secondary: '#fef08a' },
+  orchid: { primary: '#a855f7', secondary: '#f43f5e' },
+  lotus: { primary: '#f43f5e', secondary: '#ffffff' }
+};
 
 function StaticMurtiFallback({ imageUrl }: { imageUrl: string }) {
   return (
-    <div className="relative w-full h-full flex items-center justify-center overflow-hidden rounded-3xl border border-[#D4AF37]/40 bg-[#090d16]">
+    <div className="relative h-full w-full overflow-hidden rounded-3xl border border-[#D4AF37]/40 bg-[#090d16]">
       <img
         src={imageUrl}
-        alt="Ganpati murti"
+        alt="Ganpati murti with mala preview"
         className="h-full w-full object-cover object-center opacity-95"
       />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(212,175,55,0.18)_0%,rgba(0,0,0,0)_70%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(212,175,55,0.18)_0%,rgba(0,0,0,0)_70%)]" />
       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-[#D4AF37]/40 bg-black/60 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-[#E5C158] backdrop-blur-sm">
         Divine Darshan
       </div>
@@ -40,126 +89,78 @@ function StaticMurtiFallback({ imageUrl }: { imageUrl: string }) {
   );
 }
 
-class GaneshaCanvasErrorBoundary extends React.Component<{
-  children: React.ReactNode;
-  fallback: React.ReactNode;
-}, {
-  hasError: boolean;
-}> {
-  state = { hasError: false };
+function MalaGarland({
+  color,
+  rotationSpeed
+}: {
+  color: MalaColor;
+  rotationSpeed: number;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const palette = paletteByColor[color];
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
+  const beads = useMemo(() => {
+    const count = 37;
+    return Array.from({ length: count }, (_, index) => {
+      const angle = -1.25 + (index / (count - 1)) * 2.5;
+      return {
+        position: [
+          Math.sin(angle) * 1.02,
+          -0.08 - Math.cos(angle) * 0.72,
+          0.12 + Math.sin(angle * 3) * 0.035
+        ] as [number, number, number],
+        color: index % 6 === 0
+          ? '#d4af37'
+          : index % 2 === 0
+            ? palette.primary
+            : palette.secondary,
+        scale: index % 6 === 0 ? 0.72 : 1
+      };
+    });
+  }, [palette.primary, palette.secondary]);
 
-  render() {
-    if (this.state.hasError) return this.props.fallback;
-    return this.props.children;
-  }
-}
+  useFrame((state) => {
+    if (!groupRef.current || rotationSpeed <= 0) return;
+    groupRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.45) * rotationSpeed;
+    groupRef.current.rotation.z = Math.sin(state.clock.elapsedTime * 0.3) * 0.012;
+  });
 
-// -------------------------------------------------------------
-// 1. DREI LOADING SCREEN (useProgress + Html)
-// -------------------------------------------------------------
-function TextureLoadingScreen() {
   return (
-    <div className="absolute inset-0 z-20 flex items-center justify-center pointer-events-none">
-      <div className="flex flex-col items-center justify-center p-6 rounded-3xl bg-black/85 backdrop-blur-xl border border-amber-500/50 text-center shadow-[0_0_50px_rgba(212,175,55,0.35)] min-w-[280px] max-w-xs animate-in fade-in zoom-in-95 duration-200 select-none">
-        <div className="relative mb-3 flex items-center justify-center">
-          <div className="w-14 h-14 rounded-full border-2 border-amber-500/25 border-t-amber-400 animate-spin" />
-          <span className="absolute text-2xl text-amber-300 font-serif drop-shadow-[0_0_10px_rgba(245,158,11,0.8)]">
-            🕉️
-          </span>
-        </div>
-
-        <h4 className="font-cinzel text-xs font-bold text-[#E5C158] uppercase tracking-wider mb-1">
-          Downloading 3D Murti Textures...
-        </h4>
-
-        <div className="w-full bg-white/10 rounded-full h-2 mb-2 overflow-hidden border border-amber-500/30">
-          <div
-            className="bg-gradient-to-r from-amber-500 via-[#E5C158] to-yellow-300 h-full rounded-full transition-all duration-200 shadow-[0_0_10px_rgba(229,193,88,0.6)]"
-            style={{ width: '75%' }}
-          />
-        </div>
-
-        <div className="flex items-center justify-between w-full text-[10px] text-amber-300/80 font-mono">
-          <span>75% Downloaded</span>
-          <span>3/4 Textures</span>
-        </div>
-
-        <p className="text-[10px] text-gray-400 italic mt-2.5">
-          वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ • 60 FPS Engine
-        </p>
-      </div>
-    </div>
+    <group ref={groupRef} position={[0, -0.08, 0.52]}>
+      {beads.map((bead, index) => (
+        <mesh key={index} position={bead.position} scale={bead.scale}>
+          <sphereGeometry args={[0.082, 14, 14]} />
+          <meshStandardMaterial color={bead.color} roughness={0.38} metalness={0.08} />
+        </mesh>
+      ))}
+    </group>
   );
 }
 
-// -------------------------------------------------------------
-// 2. 3D GANESHA SHRINE & DYNAMIC MALA MESH
-// -------------------------------------------------------------
-interface ShrineProps {
-  textureUrl: string;
-}
-
-function GaneshaShrine({ textureUrl }: ShrineProps) {
-  const texture = useTexture(textureUrl);
-
-  useMemo(() => {
-    if (texture) {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.generateMipmaps = true;
-      texture.minFilter = THREE.LinearMipmapLinearFilter;
-    }
-  }, [texture]);
-
-  return (
-    <mesh position={[0, 0.1, 0]}>
-      <planeGeometry args={[3.5, 3.5]} />
-      <meshBasicMaterial
-        map={texture}
-        transparent
-        alphaTest={0.02}
-        side={THREE.DoubleSide}
-        toneMapped={false}
-      />
-    </mesh>
-  );
-}
-
-// -------------------------------------------------------------
-// 3. FLOATING SACRED PETALS
-// -------------------------------------------------------------
-function FloatingPetals({ count = 50, show = true }: { count?: number; show?: boolean }) {
+function FloatingPetals({ count = 24, show = true }: { count?: number; show?: boolean }) {
   const pointsRef = useRef<THREE.Points>(null);
 
-  const [positions, rotations] = useMemo(() => {
-    const pos = new Float32Array(count * 3);
-    const rot = new Float32Array(count);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 4.5;
-      pos[i * 3 + 1] = Math.random() * 3.5 - 1.2;
-      pos[i * 3 + 2] = Math.random() * 3.5 - 0.5;
-      rot[i] = Math.random() * Math.PI * 2;
+  const positions = useMemo(() => {
+    const values = new Float32Array(count * 3);
+    for (let index = 0; index < count; index += 1) {
+      values[index * 3] = (Math.random() - 0.5) * 3.6;
+      values[index * 3 + 1] = Math.random() * 3 - 1.1;
+      values[index * 3 + 2] = Math.random() * 0.6 - 0.15;
     }
-    return [pos, rot];
+    return values;
   }, [count]);
 
   useFrame((_, delta) => {
     if (!show || !pointsRef.current) return;
-    const posAttr = pointsRef.current.geometry.attributes.position as THREE.BufferAttribute;
-    const array = posAttr.array as Float32Array;
+    const attribute = pointsRef.current.geometry.attributes.position as THREE.BufferAttribute;
+    const values = attribute.array as Float32Array;
 
-    for (let i = 0; i < count; i++) {
-      array[i * 3 + 1] -= delta * 0.35; // fall
-      array[i * 3] += Math.sin(delta * 2 + rotations[i]) * 0.003; // flutter
-
-      if (array[i * 3 + 1] < -1.8) {
-        array[i * 3 + 1] = 2.2;
-      }
+    for (let index = 0; index < count; index += 1) {
+      values[index * 3 + 1] -= delta * 0.28;
+      values[index * 3] += Math.sin(index + delta * 2) * 0.002;
+      if (values[index * 3 + 1] < -1.8) values[index * 3 + 1] = 1.9;
     }
-    posAttr.needsUpdate = true;
+    attribute.needsUpdate = true;
   });
 
   if (!show) return null;
@@ -167,310 +168,247 @@ function FloatingPetals({ count = 50, show = true }: { count?: number; show?: bo
   return (
     <points ref={pointsRef}>
       <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          args={[positions, 3]}
-        />
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
       <pointsMaterial
-        size={0.065}
-        color="#fb7185"
+        size={0.045}
+        color="#f9a8d4"
         transparent
-        opacity={0.85}
+        opacity={0.72}
+        depthWrite={false}
         blending={THREE.AdditiveBlending}
       />
     </points>
   );
 }
 
-// -------------------------------------------------------------
-// 4. CAMERA CONTROLLER PRESETS
-// -------------------------------------------------------------
-interface CameraControllerProps {
-  activeAngle: 'darshan' | 'mala' | 'diya' | 'full';
-}
-
-function CameraController({ activeAngle }: CameraControllerProps) {
-  const { camera } = useThree();
+function AngleCamera({ angle }: { angle: ViewAngle }) {
+  const { camera, invalidate } = useThree();
 
   useEffect(() => {
-    if (activeAngle === 'darshan') {
-      camera.position.set(0, 0.2, 4.8);
-    } else if (activeAngle === 'mala') {
-      camera.position.set(0, -0.15, 3.2);
-    } else if (activeAngle === 'diya') {
-      camera.position.set(0, -0.65, 3.8);
-    } else if (activeAngle === 'full') {
-      camera.position.set(0, 0.35, 5.8);
-    }
-  }, [activeAngle, camera]);
+    const positions: Record<ViewAngle, [number, number, number]> = {
+      darshan: [0, 0.12, 4.6],
+      mala: [0, -0.28, 3.6],
+      diya: [0, -0.55, 4.1],
+      full: [0, 0.25, 5.2]
+    };
+    camera.position.set(...positions[angle]);
+    camera.lookAt(0, -0.28, 0);
+    invalidate();
+  }, [angle, camera, invalidate]);
 
   return null;
 }
 
-// -------------------------------------------------------------
-// 5. MAIN GANESHA VIEWER WITH PERFORMANCE MONITOR & DREI
-// -------------------------------------------------------------
 export const GaneshaViewer: React.FC<GaneshaViewerProps> = ({
   malaColor: externalColor = 'rose',
+  autoRotateSpeed = 0.12,
   onColorChange
 }) => {
   const { siteAssets, addToCart, allProducts, showNotification } = useApp();
-
-  const [activeColor, setActiveColor] = useState<'rose' | 'marigold' | 'mogra' | 'orchid' | 'lotus'>(
-    externalColor
-  );
-  const [activeAngle, setActiveAngle] = useState<'darshan' | 'mala' | 'diya' | 'full'>('darshan');
+  const [activeColor, setActiveColor] = useState<MalaColor>(externalColor);
+  const [activeAngle, setActiveAngle] = useState<ViewAngle>('darshan');
   const [showPetals, setShowPetals] = useState(true);
-  const [addedAnimation, setAddedAnimation] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
-  // PerformanceMonitor states
-  const [dpr, setDpr] = useState(1.5);
-  const [liveFps, setLiveFps] = useState<number>(60);
-  const [fpsTier, setFpsTier] = useState<string>('60fps Locked');
-
-  // Sync externalColor if changed
   useEffect(() => {
     setActiveColor(externalColor);
   }, [externalColor]);
 
-  // Customer Flower Customization Options
-  const customizationOptions = [
-    {
-      id: 'rose',
-      name: 'Dutch Red Rose & Mogra',
-      price: 499,
-      color: '#dc2626',
-      secondary: '#fef9c3',
-      desc: 'Imperial Red & White Buds'
-    },
-    {
-      id: 'marigold',
-      name: 'Kesariya Genda & Durva',
-      price: 449,
-      color: '#f97316',
-      secondary: '#eab308',
-      desc: 'Auspicious Saffron & Yellow'
-    },
-    {
-      id: 'mogra',
-      name: 'Pure Madurai Mogra',
-      price: 549,
-      color: '#ffffff',
-      secondary: '#fef08a',
-      desc: 'Aromatic Snow-White Jasmine'
-    },
-    {
-      id: 'orchid',
-      name: 'Thai Purple Orchid',
-      price: 599,
-      color: '#a855f7',
-      secondary: '#f43f5e',
-      desc: 'Exotic Royal Orchid & Roses'
-    },
-    {
-      id: 'lotus',
-      name: 'Sacred Pink Lotus',
-      price: 519,
-      color: '#f43f5e',
-      secondary: '#ffffff',
-      desc: 'Divine Lotus Buds For Bappa'
-    }
-  ];
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updateMotionPreference = () => setReducedMotion(mediaQuery.matches);
+    updateMotionPreference();
+    mediaQuery.addEventListener('change', updateMotionPreference);
+    return () => mediaQuery.removeEventListener('change', updateMotionPreference);
+  }, []);
 
-  const currentOption =
-    customizationOptions.find((o) => o.id === activeColor) || customizationOptions[0];
+  const currentOption = malaOptions.find((option) => option.id === activeColor) || malaOptions[0];
 
-  const handleSelectColor = (colorId: 'rose' | 'marigold' | 'mogra' | 'orchid' | 'lotus') => {
+  const matchedProduct = useMemo(() => {
+    const candidates = allProducts.filter((product) => {
+      if (activeColor === 'lotus') {
+        const searchableText = [
+          product.name,
+          product.hindiName,
+          product.description,
+          ...product.flowers
+        ].join(' ').toLowerCase();
+        return product.category === 'festive' && searchableText.includes('lotus');
+      }
+      return product.category === activeColor;
+    });
+
+    return candidates.find((product) => product.inStock) || candidates[0] || null;
+  }, [allProducts, activeColor]);
+
+  const selectedSize = matchedProduct?.availableSizes.find((size) => size.size === '22"')
+    || matchedProduct?.availableSizes[0]
+    || null;
+  const displayedPrice = matchedProduct && selectedSize
+    ? matchedProduct.price + selectedSize.extraPrice
+    : null;
+  const canAddToCart = Boolean(matchedProduct?.inStock && selectedSize);
+
+  const handleSelectColor = (colorId: MalaColor) => {
     setActiveColor(colorId);
-    if (onColorChange) onColorChange(colorId);
-    showNotification(`${customizationOptions.find((o) => o.id === colorId)?.name} selected!`);
+    onColorChange?.(colorId);
   };
 
   const handleAddCustomizedMala = () => {
-    const matchedProduct =
-      allProducts.find(
-        (p) =>
-          p.category ===
-          (activeColor === 'rose'
-            ? 'rose'
-            : activeColor === 'marigold'
-            ? 'marigold'
-            : activeColor === 'mogra'
-            ? 'mogra'
-            : 'festive')
-      ) || allProducts[0];
-    addToCart(matchedProduct, '22"');
-    setAddedAnimation(true);
-    setTimeout(() => setAddedAnimation(false), 2000);
+    if (!matchedProduct || !selectedSize) {
+      showNotification('इस रंग की माला अभी कैटलॉग में उपलब्ध नहीं है। कृपया उपलब्ध प्रोडक्ट चुनें।');
+      return;
+    }
+    if (!matchedProduct.inStock) {
+      showNotification('यह माला अभी स्टॉक में नहीं है।');
+      return;
+    }
+    addToCart(matchedProduct, selectedSize.size);
+    showNotification(`${matchedProduct.name} कार्ट में जोड़ दी गई।`);
   };
 
-  // Murti texture URL from global siteAssets CMS (auto-updates dynamically!)
   const murtiTextureUrl = siteAssets.heroGaneshaImage || '/ganpati_murti.png';
 
   return (
-    <div className="flex flex-col w-full">
-      {/* 3D WebGL Canvas Container */}
-      <div className="relative w-full h-[360px] sm:h-[420px] lg:h-[530px] flex items-center justify-center select-none overflow-hidden rounded-3xl border-2 border-[#D4AF37]/40 bg-radial from-[#151c2e] via-[#090d16] to-[#030712] shadow-2xl">
-        {/* Divine Background Radial Glow */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(212,175,55,0.22)_0%,rgba(0,0,0,0)_70%)] pointer-events-none" />
-
+    <div className="flex w-full flex-col">
+      <div className="relative h-[360px] w-full select-none overflow-hidden rounded-3xl border-2 border-[#D4AF37]/40 bg-[#090d16] shadow-2xl sm:h-[420px] lg:h-[530px]">
         <StaticMurtiFallback imageUrl={murtiTextureUrl} />
 
-        {/* Top Left 360° Drag Indicator Pill */}
-        <div className="absolute top-4 left-4 z-10 flex max-w-[calc(100%-4.5rem)] items-center gap-2 px-3 py-1.5 rounded-full bg-black/65 border border-[#D4AF37]/45 backdrop-blur-md text-xs text-amber-200">
-          <Rotate3D className="w-3.5 h-3.5 text-[#E5C158]" />
-          <span className="truncate font-semibold tracking-wide">Ganpati Bappa • Murti Darshan</span>
+        <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+          <Canvas
+            className="!h-full !w-full"
+            dpr={[1, 1.5]}
+            frameloop={reducedMotion ? 'demand' : 'always'}
+            camera={{ position: [0, 0.12, 4.6], fov: 42 }}
+            gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }}
+          >
+            <ambientLight intensity={1.25} />
+            <directionalLight position={[3, 4, 5]} intensity={1.7} />
+            <MalaGarland
+              color={activeColor}
+              rotationSpeed={reducedMotion ? 0 : autoRotateSpeed}
+            />
+            {!reducedMotion && <FloatingPetals show={showPetals} />}
+            <AngleCamera angle={activeAngle} />
+          </Canvas>
         </div>
 
-        {/* Top Right Petal Control */}
-        <div className="absolute top-4 right-4 z-10 flex items-center gap-1.5">
+        <div className="absolute left-4 top-4 z-10 flex max-w-[calc(100%-5.5rem)] items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-black/65 px-3 py-1.5 text-xs text-amber-200 backdrop-blur-md">
+          <Rotate3D className="h-3.5 w-3.5 shrink-0 text-[#E5C158]" />
+          <span className="truncate font-semibold tracking-wide">3D Mala Preview · Ganpati Darshan</span>
+        </div>
+
+        <div className="absolute right-4 top-4 z-10">
           <button
-            onClick={() => setShowPetals(!showPetals)}
-            title="Toggle Floating Petals"
-            className={`p-2 rounded-xl backdrop-blur-md border transition-all ${
+            type="button"
+            onClick={() => setShowPetals((value) => !value)}
+            title="Toggle floating petals"
+            aria-label="Toggle floating petals"
+            aria-pressed={showPetals}
+            disabled={reducedMotion}
+            className={`rounded-xl border p-2 backdrop-blur-md transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
               showPetals
-                ? 'bg-rose-500/20 border-rose-400/60 text-rose-300 shadow-[0_0_12px_rgba(244,63,94,0.3)]'
-                : 'bg-black/50 border-gray-700 text-gray-400 hover:text-white'
+                ? 'border-rose-400/60 bg-rose-500/20 text-rose-300'
+                : 'border-gray-700 bg-black/50 text-gray-400 hover:text-white'
             }`}
           >
-            <Sparkles className="w-4 h-4" />
-          </button>
-
-        </div>
-
-        {/* Bottom Preset Angle Buttons */}
-        <div className="absolute bottom-3 left-1/2 z-10 grid w-[calc(100%-5rem)] max-w-[17rem] -translate-x-1/2 grid-cols-2 items-center gap-1 p-1 rounded-2xl bg-black/75 border border-[#D4AF37]/35 backdrop-blur-lg shadow-xl sm:bottom-4 sm:flex sm:w-auto sm:max-w-none sm:gap-1.5">
-          <button
-            onClick={() => setActiveAngle('darshan')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 ${
-              activeAngle === 'darshan'
-                ? 'bg-gradient-to-r from-[#D4AF37] to-[#E5C158] text-black font-bold shadow-md'
-                : 'text-gray-300 hover:text-amber-200 hover:bg-white/5'
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-            <span>Darshan</span>
-          </button>
-
-          <button
-            onClick={() => setActiveAngle('mala')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 ${
-              activeAngle === 'mala'
-                ? 'bg-gradient-to-r from-[#D4AF37] to-[#E5C158] text-black font-bold shadow-md'
-                : 'text-gray-300 hover:text-amber-200 hover:bg-white/5'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Murti Detail</span>
-          </button>
-
-          <button
-            onClick={() => setActiveAngle('diya')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 ${
-              activeAngle === 'diya'
-                ? 'bg-gradient-to-r from-[#D4AF37] to-[#E5C158] text-black font-bold shadow-md'
-                : 'text-gray-300 hover:text-amber-200 hover:bg-white/5'
-            }`}
-          >
-            <Flame className="w-3.5 h-3.5" />
-            <span>Aarti Diya</span>
-          </button>
-
-          <button
-            onClick={() => setActiveAngle('full')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1.5 ${
-              activeAngle === 'full'
-                ? 'bg-gradient-to-r from-[#D4AF37] to-[#E5C158] text-black font-bold shadow-md'
-                : 'text-gray-300 hover:text-amber-200 hover:bg-white/5'
-            }`}
-          >
-            <Compass className="w-3.5 h-3.5" />
-            <span>Full Murti</span>
+            <Sparkles className="h-4 w-4" />
           </button>
         </div>
 
-        {/* PerformanceMonitor Live Frame Rate Badge */}
-        <div className="absolute bottom-4 right-4 z-10 hidden sm:flex items-center gap-2 text-[10px] text-amber-300 bg-black/65 px-3 py-1.5 rounded-full border border-amber-500/40 backdrop-blur-md shadow-lg">
-          <span className="flex h-2 w-2 relative">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-          </span>
-          <span className="font-mono font-bold">{liveFps || 60} FPS</span>
-          <span className="text-gray-500">|</span>
-          <span className="text-emerald-400 font-semibold">{fpsTier}</span>
+        <div className="absolute bottom-3 left-1/2 z-10 grid w-[calc(100%-2rem)] max-w-[18rem] -translate-x-1/2 grid-cols-2 gap-1 rounded-2xl border border-[#D4AF37]/35 bg-black/75 p-1 shadow-xl backdrop-blur-lg sm:bottom-4 sm:flex sm:w-auto sm:max-w-none sm:gap-1.5">
+          {([
+            { id: 'darshan', label: 'Darshan', icon: Eye },
+            { id: 'mala', label: 'Mala Detail', icon: Sparkles },
+            { id: 'diya', label: 'Aarti View', icon: Flame },
+            { id: 'full', label: 'Full View', icon: Compass }
+          ] as const).map((view) => {
+            const Icon = view.icon;
+            const isActive = activeAngle === view.id;
+            return (
+              <button
+                key={view.id}
+                type="button"
+                onClick={() => setActiveAngle(view.id)}
+                aria-pressed={isActive}
+                className={`flex items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
+                  isActive
+                    ? 'bg-gradient-to-r from-[#D4AF37] to-[#E5C158] font-bold text-black shadow-md'
+                    : 'text-gray-300 hover:bg-white/5 hover:text-amber-200'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{view.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="absolute bottom-4 right-4 z-10 hidden items-center gap-1.5 rounded-full border border-amber-500/40 bg-black/65 px-3 py-1.5 text-[10px] text-amber-200 backdrop-blur-md sm:flex">
+          <ShieldCheck className="h-3.5 w-3.5" />
+          <span>Live 3D preview</span>
         </div>
       </div>
 
-      {/* Mala product choices */}
-      <div className="mt-3 p-3 rounded-2xl bg-gradient-to-r from-[#171003] via-[#241704] to-[#120c02] border-2 border-[#D4AF37]/50 shadow-xl space-y-2.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="mt-3 space-y-2.5 rounded-2xl border-2 border-[#D4AF37]/50 bg-gradient-to-r from-[#171003] via-[#241704] to-[#120c02] p-3 shadow-xl">
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-widest text-[#E5C158] block">
-              Choose a Mala:
+            <span className="block text-[10px] font-bold uppercase tracking-widest text-[#E5C158]">
+              Choose a mala colour
             </span>
-            <h4 className="text-xs font-bold text-white">
-              {currentOption.name} (₹{currentOption.price})
-            </h4>
+            <h4 className="text-xs font-bold text-white">{currentOption.name}</h4>
+            <p className="mt-0.5 text-[10px] text-amber-100/70">{currentOption.description}</p>
+            {matchedProduct && selectedSize && displayedPrice !== null ? (
+              <p className="mt-1 text-[11px] text-amber-200">
+                {matchedProduct.name} · {selectedSize.size} · ₹{displayedPrice.toLocaleString('en-IN')}
+                {!matchedProduct.inStock ? ' · Out of stock' : ''}
+              </p>
+            ) : (
+              <p className="mt-1 text-[11px] text-gray-400">Preview only · matching product is not listed yet</p>
+            )}
           </div>
 
-          {/* Direct Add to Cart Button */}
           <button
+            type="button"
             onClick={handleAddCustomizedMala}
-            className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 shadow-md cursor-pointer ${
-              addedAnimation
-                ? 'bg-emerald-600 text-white'
-                : 'bg-gradient-to-r from-[#D4AF37] to-[#E5C158] text-black hover:opacity-95'
-            }`}
+            disabled={!canAddToCart}
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E5C158] px-4 py-2 text-xs font-bold uppercase tracking-wider text-black shadow-md transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {addedAnimation ? (
-              <>
-                <Check className="w-3.5 h-3.5" />
-                <span>ADDED TO BASKET!</span>
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="w-3.5 h-3.5" />
-                <span>Add This Mala (₹{currentOption.price})</span>
-              </>
-            )}
+            <ShoppingBag className="h-3.5 w-3.5" />
+            <span>
+              {canAddToCart && displayedPrice !== null
+                ? `Add to cart · ₹${displayedPrice.toLocaleString('en-IN')}`
+                : 'Product unavailable'}
+            </span>
           </button>
         </div>
 
-        {/* 5 Floral Swatches */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-          {customizationOptions.map((opt) => {
-            const isSelected = activeColor === opt.id;
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+          {malaOptions.map((option) => {
+            const isSelected = activeColor === option.id;
             return (
               <button
-                key={opt.id}
-                onClick={() => handleSelectColor(opt.id as any)}
-                className={`p-2 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                key={option.id}
+                type="button"
+                onClick={() => handleSelectColor(option.id)}
+                aria-pressed={isSelected}
+                aria-label={`Choose ${option.name} colour`}
+                className={`flex cursor-pointer items-center gap-2 rounded-xl border p-2 text-left transition-all ${
                   isSelected
-                    ? 'bg-amber-500/25 border-amber-400 ring-1 ring-amber-400/60 shadow-md'
-                    : 'bg-white/[0.03] border-white/10 hover:border-amber-400/40 text-gray-400'
+                    ? 'border-amber-400 bg-amber-500/25 shadow-md ring-1 ring-amber-400/60'
+                    : 'border-white/10 bg-white/[0.03] text-gray-400 hover:border-amber-400/40'
                 }`}
               >
-                <div className="relative shrink-0">
+                <span className="relative block h-4 w-4 shrink-0 rounded-full border border-white/40" style={{ backgroundColor: option.primary }}>
                   <span
-                    className="w-4 h-4 rounded-full block border border-white/40"
-                    style={{ backgroundColor: opt.color }}
+                    className="absolute -bottom-1 -right-1 block h-2.5 w-2.5 rounded-full border border-white/40"
+                    style={{ backgroundColor: option.secondary }}
                   />
-                  <span
-                    className="w-2.5 h-2.5 rounded-full block border border-white/40 absolute -bottom-0.5 -right-0.5"
-                    style={{ backgroundColor: opt.secondary }}
-                  />
-                </div>
-                <div className="min-w-0">
-                  <div
-                    className={`text-[11px] font-bold truncate ${
-                      isSelected ? 'text-amber-200' : 'text-gray-300'
-                    }`}
-                  >
-                    {opt.name.split(' ')[0]}
-                  </div>
-                  <div className="text-[9px] text-[#F3E5AB] font-mono">₹{opt.price}</div>
-                </div>
+                </span>
+                <span className={`min-w-0 truncate text-[11px] font-bold ${isSelected ? 'text-amber-200' : 'text-gray-300'}`}>
+                  {option.name.split(' ')[0]}
+                </span>
               </button>
             );
           })}
