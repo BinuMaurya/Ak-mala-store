@@ -260,9 +260,13 @@ export const MediaStudioSection: React.FC<MediaStudioSectionProps> = ({
       }
       updateProduct(selectedReplaceId, {
         image: replaceNewUrl,
-        galleryImages: [replaceNewUrl]
+        // Keep every previously uploaded product photo when changing the main image.
+        galleryImages: Array.from(new Set([
+          replaceNewUrl,
+          ...(currentProductItem?.galleryImages || [])
+        ]))
       });
-      showNotification('🌺 Product photo replaced across website and catalog!');
+      showNotification('🌺 Main product photo updated; existing gallery photos were preserved.');
       setReplaceNewUrl('');
     } else if (replaceTargetType === 'video') {
       if (!selectedReplaceId) {
