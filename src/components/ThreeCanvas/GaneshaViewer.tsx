@@ -2,6 +2,7 @@ import React, { Suspense, useState, useRef, useMemo, useEffect } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
+  OrbitControls,
   PerformanceMonitor,
   useTexture
 } from '@react-three/drei';
@@ -13,9 +14,7 @@ import {
   Eye,
   Compass,
   ShoppingBag,
-  Check,
-  Activity,
-  Gauge
+  Check
 } from 'lucide-react';
 
 interface GaneshaViewerProps {
@@ -101,37 +100,285 @@ function TextureLoadingScreen() {
 // -------------------------------------------------------------
 interface ShrineProps {
   textureUrl: string;
+  primaryColor: string;
+  secondaryColor: string;
 }
 
-function GaneshaShrine({ textureUrl }: ShrineProps) {
-  const texture = useTexture(textureUrl);
+/**
+ * Generates a smooth 3D relief PlaneGeometry from the uploaded Ganpati photo.
+ * Uses a central bell-curve depth field combined with safe local luminance sampling
+ * so the murti protrudes gently in 3D space without distorting facial features.
+ */
+function buildReliefGeometry(image: HTMLImageElement | undefined): THREE.PlaneGeometry {
+  const segs = 64;
+  const geom = new THREE.PlaneGeometry(3.15, 3.15, segs, segs);
+  const pos = geom.attributes.position as THREE.BufferAttribute;
 
-  useMemo(() => {
+  let pixelData: Uint8ClampedArray | null = null;
+  if (image && typeof document !== 'undefined') {
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = segs + 1;
+      canvas.height = segs + 1;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        pixelData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      }
+    } catch {
+      // Fallback to smooth geometric relief if an external image forbids pixel reads
+      pixelData = null;
+    }
+  }
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    // Gaussian dome centered on the murti body/face
+    const nx = x / 1.15;
+    const ny = (y - 0.05) / 1.3;
+    const dome = Math.exp(-(nx * nx + ny * ny) * 1.15) * 0.28;
+
+    let lumRelief = 0;
+    if (pixelData) {
+      const idx = i * 4;
+      const r = pixelData[idx] ?? 0;
+      const g = pixelData[idx + 1] ?? 0;
+      const b = pixelData[idx + 2] ?? 0;
+      const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      lumRelief = lum * 0.065;
+    }
+
+    pos.setZ(i, dome + lumRelief);
+  }
+
+  pos.needsUpdate = true;
+  geom.computeVertexNormals();
+  return geom;
+}
+
+function BrassDiya({ position }: { position: [number, number, number] }) {
+  const flameRef = useRef<THREE.Mesh>(null);
+  const lightRef = useRef<THREE.PointLight>(null);
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    const flicker = 1 + Math.sin(t * 9 + position[0]) * 0.09 + Math.cos(t * 15) * 0.05;
+    if (flameRef.current) {
+      flameRef.current.scale.set(1, flicker, 1);
+    }
+    if (lightRef.current) {
+      lightRef.current.intensity = 1.15 + Math.sin(t * 8 + position[0]) * 0.18;
+    }
+  });
+
+  return (
+    <group position={position}>
+      {/* Brass base & stem */}
+      <mesh position={[0, -0.18, 0]}>
+        <cylinderGeometry args={[0.14, 0.2, 0.06, 20]} />
+        <meshStandardMaterial color="#d4af37" metalness={0.85} roughness={0.25} />
+      </mesh>
+      <mesh position={[0, -0.02, 0]}>
+        <cylinderGeometry args={[0.04, 0.07, 0.28, 16]} />
+        <meshStandardMaterial color="#b8860b" metalness={0.85} roughness={0.28} />
+      </mesh>
+      {/* Oil bowl */}
+      <mesh position={[0, 0.13, 0]}>
+        <cylinderGeometry args={[0.17, 0.08, 0.08, 20]} />
+        <meshStandardMaterial color="#e5c158" metalness={0.85} roughness={0.22} />
+      </mesh>
+      {/* Animated warm flame */}
+      <mesh ref={flameRef} position={[0, 0.23, 0]}>
+        <coneGeometry args={[0.045, 0.14, 12]} />
+        <meshBasicMaterial color="#ffd166" />
+      </mesh>
+      <pointLight ref={lightRef} position={[0, 0.28, 0.08]} color="#ffaa2b" intensity={1.2} distance={3.5} />
+    </group>
+  );
+}
+
+function Dynamic3DMala({
+  primaryColor,
+  secondaryColor
+}: {
+  primaryColor: string;
+  secondaryColor: string;
+}) {
+  const malaGroupRef = useRef<THREE.Group>(null);
+
+  const beads = useMemo(() => {
+    const count = 25;
+    const items: { pos: [number, number, number]; scale: number; kind: 'primary' | 'secondary' | 'gold' }[] = [];
+    for (let i = 0; i < count; i++) {
+      const t = i / (count - 1);
+      const angle = (t - 0.5) * Math.PI * 0.85;
+      const x = Math.sin(angle) * 1.15;
+      const y = -Math.cos(angle) * 0.34 - 1.16;
+      const z = 0.42 + Math.cos(angle) * 0.12;
+      const kind = i % 5 === 0 ? 'gold' : i % 2 === 0 ? 'primary' : 'secondary';
+      const scale = kind === 'gold' ? 0.048 : 0.068;
+      items.push({ pos: [x, y, z], scale, kind });
+    }
+    return items;
+  }, []);
+
+  useFrame(({ clock }) => {
+    if (malaGroupRef.current) {
+      malaGroupRef.current.rotation.z = Math.sin(clock.getElapsedTime() * 1.2) * 0.018;
+    }
+  });
+
+  return (
+    <group ref={malaGroupRef}>
+      {beads.map((bead, idx) => (
+        <mesh key={idx} position={bead.pos}>
+          <sphereGeometry args={[bead.scale, 14, 14]} />
+          <meshStandardMaterial
+            color={
+              bead.kind === 'gold'
+                ? '#e5c158'
+                : bead.kind === 'primary'
+                ? primaryColor
+                : secondaryColor
+            }
+            metalness={bead.kind === 'gold' ? 0.85 : 0.1}
+            roughness={bead.kind === 'gold' ? 0.2 : 0.55}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function GaneshaShrine({ textureUrl, primaryColor, secondaryColor }: ShrineProps) {
+  const texture = useTexture(textureUrl);
+  const shrineRef = useRef<THREE.Group>(null);
+  const haloRef = useRef<THREE.Group>(null);
+
+  useEffect(() => {
     if (texture) {
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.generateMipmaps = true;
       texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.needsUpdate = true;
     }
   }, [texture]);
 
+  const reliefGeometry = useMemo(() => {
+    const img = texture?.image as HTMLImageElement | undefined;
+    return buildReliefGeometry(img);
+  }, [texture]);
+
+  useEffect(() => {
+    return () => {
+      reliefGeometry.dispose();
+    };
+  }, [reliefGeometry]);
+
+  const haloOrbs = useMemo(() => {
+    return Array.from({ length: 12 }, (_, idx) => {
+      const a = (idx / 12) * Math.PI * 2;
+      return [Math.cos(a) * 1.62, Math.sin(a) * 1.62, -0.14] as [number, number, number];
+    });
+  }, []);
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    if (shrineRef.current) {
+      shrineRef.current.position.y = Math.sin(t * 0.9) * 0.035;
+    }
+    if (haloRef.current) {
+      haloRef.current.rotation.z = t * 0.12;
+    }
+  });
+
   return (
-    <mesh position={[0, 0.1, 0]}>
-      <planeGeometry args={[3.5, 3.5]} />
-      <meshBasicMaterial
-        map={texture}
-        transparent
-        alphaTest={0.02}
-        side={THREE.DoubleSide}
-        toneMapped={false}
-      />
-    </mesh>
+    <group ref={shrineRef} position={[0, 0.05, 0]}>
+      {/* Main 3D Relief Ganpati Photo */}
+      <mesh geometry={reliefGeometry} position={[0, 0.12, 0.02]}>
+        <meshStandardMaterial
+          map={texture}
+          roughness={0.42}
+          metalness={0.08}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+
+      {/* Finished Golden Mandir Backing & Frame */}
+      <mesh position={[0, 0.12, -0.06]}>
+        <boxGeometry args={[3.36, 3.36, 0.1]} />
+        <meshStandardMaterial color="#1f1206" metalness={0.5} roughness={0.45} />
+      </mesh>
+      <mesh position={[0, 0.12, -0.01]}>
+        <boxGeometry args={[3.44, 3.44, 0.05]} />
+        <meshStandardMaterial color="#c9a227" metalness={0.85} roughness={0.28} />
+      </mesh>
+
+      {/* Ornate Golden Left & Right Mandir Pillars */}
+      <mesh position={[-1.72, 0.12, 0.08]}>
+        <cylinderGeometry args={[0.08, 0.1, 3.52, 20]} />
+        <meshStandardMaterial color="#d4af37" metalness={0.85} roughness={0.25} />
+      </mesh>
+      <mesh position={[1.72, 0.12, 0.08]}>
+        <cylinderGeometry args={[0.08, 0.1, 3.52, 20]} />
+        <meshStandardMaterial color="#d4af37" metalness={0.85} roughness={0.25} />
+      </mesh>
+
+      {/* Marble & Gold Altar Pedestal */}
+      <mesh position={[0, -1.66, 0.18]}>
+        <boxGeometry args={[3.8, 0.22, 0.9]} />
+        <meshStandardMaterial color="#f5ebd6" roughness={0.35} metalness={0.08} />
+      </mesh>
+      <mesh position={[0, -1.54, 0.18]}>
+        <boxGeometry args={[3.86, 0.06, 0.94]} />
+        <meshStandardMaterial color="#d4af37" metalness={0.85} roughness={0.25} />
+      </mesh>
+
+      {/* Rotating Sacred Prabhamandal Halo Behind Shrine */}
+      <group ref={haloRef} position={[0, 0.28, -0.14]}>
+        <mesh>
+          <torusGeometry args={[1.62, 0.035, 16, 64]} />
+          <meshStandardMaterial
+            color="#e5c158"
+            emissive="#d4af37"
+            emissiveIntensity={0.45}
+            metalness={0.9}
+            roughness={0.2}
+          />
+        </mesh>
+        {haloOrbs.map((pos, idx) => (
+          <mesh key={idx} position={pos}>
+            <sphereGeometry args={[0.055, 12, 12]} />
+            <meshStandardMaterial
+              color="#fff3b0"
+              emissive="#f59e0b"
+              emissiveIntensity={0.7}
+            />
+          </mesh>
+        ))}
+      </group>
+
+      {/* 3D Interactive Floral Mala & Brass Aarti Diyas */}
+      <Dynamic3DMala primaryColor={primaryColor} secondaryColor={secondaryColor} />
+      <BrassDiya position={[-1.48, -1.32, 0.42]} />
+      <BrassDiya position={[1.48, -1.32, 0.42]} />
+    </group>
   );
 }
 
 // -------------------------------------------------------------
 // 3. FLOATING SACRED PETALS
 // -------------------------------------------------------------
-function FloatingPetals({ count = 50, show = true }: { count?: number; show?: boolean }) {
+function FloatingPetals({
+  count = 55,
+  show = true,
+  color = '#fb7185'
+}: {
+  count?: number;
+  show?: boolean;
+  color?: string;
+}) {
   const pointsRef = useRef<THREE.Points>(null);
 
   const [positions, rotations] = useMemo(() => {
@@ -140,20 +387,21 @@ function FloatingPetals({ count = 50, show = true }: { count?: number; show?: bo
     for (let i = 0; i < count; i++) {
       pos[i * 3] = (Math.random() - 0.5) * 4.5;
       pos[i * 3 + 1] = Math.random() * 3.5 - 1.2;
-      pos[i * 3 + 2] = Math.random() * 3.5 - 0.5;
+      pos[i * 3 + 2] = Math.random() * 2.5 - 0.2;
       rot[i] = Math.random() * Math.PI * 2;
     }
     return [pos, rot];
   }, [count]);
 
-  useFrame((_, delta) => {
+  useFrame(({ clock }, delta) => {
     if (!show || !pointsRef.current) return;
     const posAttr = pointsRef.current.geometry.attributes.position as THREE.BufferAttribute;
     const array = posAttr.array as Float32Array;
+    const t = clock.getElapsedTime();
 
     for (let i = 0; i < count; i++) {
       array[i * 3 + 1] -= delta * 0.35; // fall
-      array[i * 3] += Math.sin(delta * 2 + rotations[i]) * 0.003; // flutter
+      array[i * 3] += Math.sin(t * 1.4 + rotations[i]) * 0.0025; // flutter
 
       if (array[i * 3 + 1] < -1.8) {
         array[i * 3 + 1] = 2.2;
@@ -173,11 +421,12 @@ function FloatingPetals({ count = 50, show = true }: { count?: number; show?: bo
         />
       </bufferGeometry>
       <pointsMaterial
-        size={0.065}
-        color="#fb7185"
+        size={0.07}
+        color={color}
         transparent
         opacity={0.85}
         blending={THREE.AdditiveBlending}
+        depthWrite={false}
       />
     </points>
   );
@@ -190,20 +439,29 @@ interface CameraControllerProps {
   activeAngle: 'darshan' | 'mala' | 'diya' | 'full';
 }
 
+const ANGLE_TARGETS: Record<CameraControllerProps['activeAngle'], [number, number, number]> = {
+  darshan: [0, 0.12, 4.9],
+  mala: [0, -0.45, 3.65],
+  diya: [0.55, -0.8, 3.95],
+  full: [0, 0.22, 5.7]
+};
+
 function CameraController({ activeAngle }: CameraControllerProps) {
   const { camera } = useThree();
+  const targetVec = useMemo(() => new THREE.Vector3(...ANGLE_TARGETS[activeAngle]), [activeAngle]);
+  const isTransitioning = useRef(false);
 
   useEffect(() => {
-    if (activeAngle === 'darshan') {
-      camera.position.set(0, 0.2, 4.8);
-    } else if (activeAngle === 'mala') {
-      camera.position.set(0, -0.15, 3.2);
-    } else if (activeAngle === 'diya') {
-      camera.position.set(0, -0.65, 3.8);
-    } else if (activeAngle === 'full') {
-      camera.position.set(0, 0.35, 5.8);
+    isTransitioning.current = true;
+  }, [activeAngle]);
+
+  useFrame((_, delta) => {
+    if (!isTransitioning.current) return;
+    camera.position.lerp(targetVec, Math.min(1, delta * 4.5));
+    if (camera.position.distanceTo(targetVec) < 0.03) {
+      isTransitioning.current = false;
     }
-  }, [activeAngle, camera]);
+  });
 
   return null;
 }
@@ -305,8 +563,11 @@ export const GaneshaViewer: React.FC<GaneshaViewerProps> = ({
     setTimeout(() => setAddedAnimation(false), 2000);
   };
 
-  // Murti texture URL from global siteAssets CMS (auto-updates dynamically!)
-  const murtiTextureUrl = siteAssets.heroGaneshaImage || '/ganpati_murti.png';
+  // Use the custom Ganpati Bappa photo by default while preserving admin overrides
+  const murtiTextureUrl =
+    !siteAssets.heroGaneshaImage || siteAssets.heroGaneshaImage === '/ganpati_murti.png'
+      ? '/ganpati_bappa_3d.jpg'
+      : siteAssets.heroGaneshaImage;
 
   return (
     <div className="flex flex-col w-full">
@@ -315,12 +576,62 @@ export const GaneshaViewer: React.FC<GaneshaViewerProps> = ({
         {/* Divine Background Radial Glow */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(212,175,55,0.22)_0%,rgba(0,0,0,0)_70%)] pointer-events-none" />
 
-        <StaticMurtiFallback imageUrl={murtiTextureUrl} />
+        <GaneshaCanvasErrorBoundary fallback={<StaticMurtiFallback imageUrl={murtiTextureUrl} />}>
+          <Suspense fallback={<TextureLoadingScreen />}>
+            <Canvas
+              dpr={dpr}
+              camera={{ position: [0, 0.12, 4.9], fov: 42 }}
+              gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+              className="w-full h-full cursor-grab active:cursor-grabbing"
+            >
+              <PerformanceMonitor
+                onIncline={() => {
+                  setDpr(1.75);
+                  setFpsTier('60fps Locked');
+                }}
+                onDecline={() => {
+                  setDpr(1);
+                  setFpsTier('Eco Smooth');
+                }}
+                onChange={({ fps }) => {
+                  if (Number.isFinite(fps) && fps > 0) {
+                    setLiveFps(Math.min(60, Math.round(fps)));
+                  }
+                }}
+              />
+
+              {/* Sacred Temple Lighting */}
+              <ambientLight intensity={1.15} color="#fff7e6" />
+              <hemisphereLight args={['#ffe8a3', '#1e1005', 0.85]} />
+              <directionalLight position={[3, 4, 5]} intensity={1.1} color="#fff2cc" />
+              <directionalLight position={[-3, 2, 3]} intensity={0.45} color="#f59e0b" />
+
+              <CameraController activeAngle={activeAngle} />
+              <OrbitControls
+                enablePan={false}
+                enableZoom={false}
+                minPolarAngle={Math.PI / 3}
+                maxPolarAngle={Math.PI / 1.72}
+                minAzimuthAngle={-Math.PI / 4.2}
+                maxAzimuthAngle={Math.PI / 4.2}
+                autoRotate={false}
+                dampingFactor={0.07}
+              />
+
+              <GaneshaShrine
+                textureUrl={murtiTextureUrl}
+                primaryColor={currentOption.color}
+                secondaryColor={currentOption.secondary}
+              />
+              <FloatingPetals show={showPetals} color={currentOption.color} />
+            </Canvas>
+          </Suspense>
+        </GaneshaCanvasErrorBoundary>
 
         {/* Top Left 360° Drag Indicator Pill */}
-        <div className="absolute top-4 left-4 z-10 flex max-w-[calc(100%-4.5rem)] items-center gap-2 px-3 py-1.5 rounded-full bg-black/65 border border-[#D4AF37]/45 backdrop-blur-md text-xs text-amber-200">
+        <div className="absolute top-4 left-4 z-10 flex max-w-[calc(100%-4.5rem)] items-center gap-2 px-3 py-1.5 rounded-full bg-black/65 border border-[#D4AF37]/45 backdrop-blur-md text-xs text-amber-200 pointer-events-none">
           <Rotate3D className="w-3.5 h-3.5 text-[#E5C158]" />
-          <span className="truncate font-semibold tracking-wide">Ganpati Bappa • Murti Darshan</span>
+          <span className="truncate font-semibold tracking-wide">Drag to Rotate 3D • Ganpati Bappa</span>
         </div>
 
         {/* Top Right Petal Control */}

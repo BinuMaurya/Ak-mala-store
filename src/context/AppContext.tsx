@@ -26,7 +26,7 @@ import type { Session } from '@supabase/supabase-js';
 type MalaSize = '4"' | '8"' | '12"' | '16"' | '22"' | '28"' | '36"';
 
 const defaultSiteAssets: SiteAssetsConfig = {
-  heroGaneshaImage: '/ganpati_murti.png',
+  heroGaneshaImage: '/ganpati_bappa_3d.jpg',
   heroHeadline: 'Divine Malas For',
   heroHeadlineHighlight: 'Every Blessing',
   heroSubtitle: 'Handcrafted devotional flower garlands woven with pure fresh Dutch roses, fragrant Madurai mogra, and auspicious marigolds adorned with royal gold zari.',
