@@ -1,6 +1,9 @@
 import { supabase } from './supabase';
 
-export async function uploadStoreMedia(file: File): Promise<string> {
+export async function uploadStoreMedia(file: File, adminToken?: string | null): Promise<string> {
+  if (adminToken) {
+    return uploadStoreMediaWithAdminToken(file, adminToken);
+  }
   if (!supabase) throw new Error('Media uploads require Supabase configuration.');
 
   const fileExt = file.name.split('.').pop();
@@ -33,7 +36,8 @@ export async function uploadStoreMediaWithAdminToken(file: File, adminToken: str
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${adminToken}`
+      Authorization: `Bearer ${adminToken}`,
+      'x-admin-code': adminToken
     },
     body: JSON.stringify({ contentType: file.type, size: file.size })
   });

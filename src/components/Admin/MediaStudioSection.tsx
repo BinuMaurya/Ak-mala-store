@@ -39,6 +39,7 @@ export const MediaStudioSection: React.FC<MediaStudioSectionProps> = ({
   onSwitchTab
 }) => {
   const {
+    adminAccessToken,
     siteAssets,
     updateSiteAssets,
     galleryItems,
@@ -94,7 +95,7 @@ export const MediaStudioSection: React.FC<MediaStudioSectionProps> = ({
       setUploadMediaKind('video');
     }
     setIsUploadingMedia(true);
-    void uploadStoreMedia(file)
+    void uploadStoreMedia(file, adminAccessToken)
       .then((mediaUrl) => onComplete(mediaUrl, file))
       .catch((error: unknown) => {
         showNotification(error instanceof Error ? error.message : 'Media upload failed.');

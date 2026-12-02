@@ -240,15 +240,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [reviewProductId, setReviewProductId] = useState<string | null>(null);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
-  const [isOwner, setIsOwner] = useState(false);
+  const [isSupabaseOwner, setIsSupabaseOwner] = useState(false);
   const [isOwnerChecking, setIsOwnerChecking] = useState(false);
-  const [adminAccessToken, setAdminAccessToken] = useState<string | null>(() => {
+  const [adminAccessToken, setAdminAccessTokenState] = useState<string | null>(() => {
     try {
       return window.sessionStorage.getItem('ak_mala_admin_token');
     } catch {
       return null;
     }
   });
+  const adminAccessTokenRef = React.useRef<string | null>(adminAccessToken);
+  adminAccessTokenRef.current = adminAccessToken;
+  const setAdminAccessToken = React.useCallback((token: string | null) => {
+    adminAccessTokenRef.current = token;
+    try {
+      if (token) {
+        window.sessionStorage.setItem('ak_mala_admin_token', token);
+      } else {
+        window.sessionStorage.removeItem('ak_mala_admin_token');
+      }
+    } catch {
+      // ignore storage errors
+    }
+    setAdminAccessTokenState(token);
+  }, []);
+  const isOwner = isSupabaseOwner || Boolean(adminAccessToken);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
 
   // User & Orders
@@ -444,7 +460,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .catch(() => undefined)
         .then(async () => {
           let accessToken = adminAccessToken;
-          if (!accessToken && isOwner) {
+          if (!accessToken && isSupabaseOwner) {
             if (!supabase) throw new Error('Supabase owner sign-in is not configured.');
             const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
             if (sessionError) throw sessionError;
@@ -456,7 +472,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${accessToken}`
+              Authorization: `Bearer ${accessToken}`,
+              'x-admin-code': accessToken
             },
             body: JSON.stringify({ content })
           });
@@ -501,7 +518,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const currentSequence = ++verificationSequence;
       if (!session?.user) {
         setUser(null);
-        setIsOwner(false);
+        setIsSupabaseOwner(false);
         setIsOwnerChecking(false);
         return;
       }
@@ -512,7 +529,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         phone: session.user.phone || '',
         email: session.user.email
       });
-      setIsOwner(false);
+      setIsSupabaseOwner(false);
       setIsOwnerChecking(true);
 
       try {
@@ -526,10 +543,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!isActive || currentSequence !== verificationSequence) return;
 
         const authorized = response.ok && accessResult.authorized === true;
-        setIsOwner(authorized);
+        setIsSupabaseOwner(authorized);
         setIsOwnerChecking(false);
 
-        if (!authorized) {
+        if (!authorized && !adminAccessTokenRef.current) {
           setIsAdminOpen(false);
           setIsDashboardOpen(false);
           if (!response.ok) {
@@ -538,10 +555,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       } catch (error) {
         if (!isActive || currentSequence !== verificationSequence) return;
-        setIsOwner(false);
+        setIsSupabaseOwner(false);
         setIsOwnerChecking(false);
-        setIsAdminOpen(false);
-        setIsDashboardOpen(false);
+        if (!adminAccessTokenRef.current) {
+          setIsAdminOpen(false);
+          setIsDashboardOpen(false);
+        }
         console.error('Owner access verification could not reach the server:', error);
       }
     };

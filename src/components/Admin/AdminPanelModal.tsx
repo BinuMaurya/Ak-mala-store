@@ -46,6 +46,7 @@ export const AdminPanelModal: React.FC = () => {
     isOwner,
     adminAccessToken,
     setIsAdminOpen,
+    setIsDashboardOpen,
     siteAssets,
     updateSiteAssets,
     allProducts,
@@ -104,7 +105,7 @@ export const AdminPanelModal: React.FC = () => {
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    void uploadStoreMedia(file)
+    void uploadStoreMedia(file, adminAccessToken)
       .then(onComplete)
       .catch((error: unknown) => {
         showNotification(error instanceof Error ? error.message : 'Media upload failed.');
@@ -410,6 +411,17 @@ export const AdminPanelModal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setIsAdminOpen(false);
+                setIsDashboardOpen(true);
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-fuchsia-500/15 border border-fuchsia-400/40 text-fuchsia-200 text-xs font-semibold hover:bg-fuchsia-500/25 cursor-pointer"
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>Seller Hub</span>
+            </button>
+
             <button
               onClick={() => {
                 if (window.confirm('Reset all website images, videos, and offers back to original defaults?')) {
