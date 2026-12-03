@@ -1306,7 +1306,24 @@ app.post('/api/analytics/events', async (request: Request, response: Response) =
       response.status(400).json({ error: 'Invalid analytics event.' });
       return;
     }
-    await supabaseRequest('analytics_events', 'POST', [{ visitor_id: visitorId, event_type: eventType }], 'return=minimal');
+    const productId = typeof body.productId === 'string' ? body.productId.trim() : '';
+    const pagePath = typeof body.pagePath === 'string' ? body.pagePath.trim() : '';
+    await supabaseRequest(
+      'analytics_events',
+      'POST',
+      [
+        {
+          visitor_id: visitorId,
+          event_type: eventType,
+          event_name: eventType,
+          metadata: {
+            ...(productId ? { product_id: productId } : {}),
+            ...(pagePath ? { page_path: pagePath } : {})
+          }
+        }
+      ],
+      'return=minimal'
+    );
     response.status(204).end();
   } catch (error) {
     response.status(400).json({ error: 'Unable to record analytics.' });

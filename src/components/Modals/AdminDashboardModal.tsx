@@ -53,11 +53,12 @@ interface DashboardOrder {
 }
 
 interface DashboardEvent {
-  id: number;
+  id: string | number;
   visitor_id: string;
   event_type: 'page_view' | 'product_view' | 'wishlist_add' | 'wishlist_remove' | 'gallery_like' | 'gallery_unlike';
-  product_id: string | null;
-  page_path: string;
+  product_id?: string | null;
+  page_path?: string;
+  metadata?: { product_id?: string; page_path?: string } | null;
   created_at: string;
 }
 
@@ -285,12 +286,13 @@ export const AdminDashboardModal: React.FC = () => {
     const productActivity = new Map<string, { views: number; netWishlist: number }>();
 
     events.forEach((event) => {
-      if (!event.product_id || !['product_view', 'wishlist_add', 'wishlist_remove'].includes(event.event_type)) return;
-      const current = productActivity.get(event.product_id) || { views: 0, netWishlist: 0 };
+      const eventProductId = event.product_id || event.metadata?.product_id || null;
+      if (!eventProductId || !['product_view', 'wishlist_add', 'wishlist_remove'].includes(event.event_type)) return;
+      const current = productActivity.get(eventProductId) || { views: 0, netWishlist: 0 };
       if (event.event_type === 'product_view') current.views += 1;
       if (event.event_type === 'wishlist_add') current.netWishlist += 1;
       if (event.event_type === 'wishlist_remove') current.netWishlist -= 1;
-      productActivity.set(event.product_id, current);
+      productActivity.set(eventProductId, current);
     });
 
     orders.forEach((order) => order.items.forEach((item) => productNames.set(item.productId, item.productName)));
