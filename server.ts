@@ -1440,6 +1440,10 @@ app.post('/api/admin/orders/:id/deliver', async (request: Request, response: Res
   }
 });
 
+app.all('/api/*', (_request: Request, response: Response) => {
+  response.status(404).json({ error: 'API route not found.' });
+});
+
 // ==================== SERVER START / VERCEL EXPORT ====================
 if (process.env.VERCEL !== '1') {
   if (isProduction) {
