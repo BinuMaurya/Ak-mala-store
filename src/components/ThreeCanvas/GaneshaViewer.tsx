@@ -572,7 +572,7 @@ export const GaneshaViewer: React.FC<GaneshaViewerProps> = ({
   return (
     <div className="flex flex-col w-full">
       {/* 3D WebGL Canvas Container */}
-      <div className="relative w-full h-[360px] sm:h-[420px] lg:h-[530px] flex items-center justify-center select-none overflow-hidden rounded-3xl border-2 border-[#D4AF37]/40 bg-radial from-[#151c2e] via-[#090d16] to-[#030712] shadow-2xl">
+      <div className="ak-ganesha-stage relative w-full h-[360px] sm:h-[420px] lg:h-[530px] flex items-center justify-center select-none overflow-hidden rounded-3xl border-2 border-[#D4AF37]/40 bg-radial from-[#151c2e] via-[#090d16] to-[#030712] shadow-2xl">
         {/* Divine Background Radial Glow */}
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(212,175,55,0.22)_0%,rgba(0,0,0,0)_70%)] pointer-events-none" />
 
