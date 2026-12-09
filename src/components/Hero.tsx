@@ -17,7 +17,7 @@ export const Hero: React.FC = () => {
   const [selectedMalaColor, setSelectedMalaColor] = useState<'rose' | 'marigold' | 'mogra' | 'orchid' | 'lotus'>('rose');
 
   return (
-    <section className="ak-hero-premium relative overflow-hidden pt-6 pb-16 lg:py-16">
+    <section className="ak-hero-premium relative overflow-hidden pt-6 pb-16 lg:pt-12 lg:pb-20">
       {/* Lightweight animated devotional ambience (no heavy 3D dependency) */}
       <div className="ak-hero-ambient ak-hero-ambient-one" aria-hidden="true" />
       <div className="ak-hero-ambient ak-hero-ambient-two" aria-hidden="true" />
@@ -26,7 +26,7 @@ export const Hero: React.FC = () => {
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[500px] bg-[radial-gradient(ellipse_at_center,rgba(212,175,55,0.12)_0%,transparent_70%)] pointer-events-none blur-3xl" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
+        <div className="ak-hero-layout grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-7 items-center">
           
           {/* LEFT COLUMN: Devotional Headline, Subtext, Badges & CTAs (5 cols) */}
           <div className="lg:col-span-4 flex flex-col space-y-6 text-center lg:text-left">
@@ -44,7 +44,7 @@ export const Hero: React.FC = () => {
 
             {/* Main Headline (Dynamic from Site Assets CMS) */}
             <div className="space-y-2">
-              <h1 className="font-cinzel text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white leading-tight tracking-tight">
+              <h1 className="ak-hero-title font-cinzel text-3xl sm:text-4xl lg:text-[3.35rem] font-extrabold text-white leading-[1.12] tracking-tight">
                 {siteAssets.heroHeadline}{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#FFF6D6] via-[#E5C158] to-[#D4AF37] underline decoration-[#D4AF37]/40 decoration-wavy decoration-1">
                   {siteAssets.heroHeadlineHighlight}
@@ -67,7 +67,7 @@ export const Hero: React.FC = () => {
                 return (
                   <div
                     key={idx}
-                    className="p-2.5 rounded-xl bg-white/[0.03] border border-[#D4AF37]/20 hover:border-amber-400/50 transition-all flex items-start gap-2.5"
+                    className="ak-hero-feature p-2.5 rounded-xl bg-white/[0.03] border border-[#D4AF37]/20 hover:border-amber-400/50 transition-all flex items-start gap-2.5"
                   >
                     <div className="p-1.5 rounded-lg bg-amber-400/10 text-[#E5C158] shrink-0">
                       <Icon className="w-4 h-4" />
@@ -166,7 +166,7 @@ export const Hero: React.FC = () => {
           ].map((item, index) => {
             const Icon = item.icon;
             return (
-              <div key={item.eyebrow} className="group relative overflow-hidden rounded-2xl border border-amber-300/15 bg-gradient-to-br from-white/[0.07] to-white/[0.015] p-4 sm:p-5 transition-all duration-300 hover:-translate-y-1 hover:border-amber-300/40 hover:bg-white/[0.06]">
+              <div key={item.eyebrow} className="ak-discovery-card group relative overflow-hidden rounded-2xl border border-amber-300/15 bg-gradient-to-br from-white/[0.07] to-white/[0.015] p-4 sm:p-5 transition-all duration-300 hover:-translate-y-1 hover:border-amber-300/40 hover:bg-white/[0.06]">
                 <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-amber-400/10 blur-2xl transition-opacity group-hover:opacity-100" />
                 <div className="relative flex items-start gap-3">
                   <div className="rounded-xl border border-amber-300/20 bg-amber-300/10 p-2.5 text-amber-200">
