@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { GaneshaViewer } from './ThreeCanvas/GaneshaViewer';
+const GaneshaViewer = lazy(() => import('./ThreeCanvas/GaneshaViewer').then((module) => ({ default: module.GaneshaViewer })));
 import { ArrowDown, ArrowRight, Flower2, Gem, ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import { isOfferActive } from '../utils/offers';
 
@@ -76,7 +76,9 @@ export const Hero: React.FC = () => {
             <div className="ak-luxe-stage relative mx-auto">
               <div className="ak-luxe-stage-halo" aria-hidden="true" />
               <div className="relative z-[2] h-[390px] sm:h-[490px] lg:h-[560px]">
-                <GaneshaViewer malaColor={selectedMalaColor} onColorChange={(color) => setSelectedMalaColor(color)} />
+                <Suspense fallback={<div className="flex h-full items-center justify-center"><div className="h-12 w-12 animate-spin rounded-full border border-[#d9bd78]/25 border-t-[#e9d18e]" aria-label="Loading 3D darshan" /></div>}>
+                  <GaneshaViewer malaColor={selectedMalaColor} onColorChange={(color) => setSelectedMalaColor(color)} />
+                </Suspense>
               </div>
               <div className="ak-luxe-stage-caption">
                 <span className="font-cinzel text-[10px] tracking-[.2em] text-[#f3dfaa]">A MOMENT OF DIVINITY</span>
