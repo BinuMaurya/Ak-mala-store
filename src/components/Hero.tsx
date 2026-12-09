@@ -156,6 +156,32 @@ export const Hero: React.FC = () => {
           </div>
 
         </div>
+
+        {/* New storefront discovery strip */}
+        <div className="mt-10 lg:mt-14 grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4">
+          {[
+            { icon: Flower2, eyebrow: 'THE AK MALA EDIT', title: 'Sacred details, beautiful design', copy: 'Explore devotional pieces selected for your home mandir.' },
+            { icon: ShieldCheck, eyebrow: 'CHECKOUT WITH CONFIDENCE', title: 'Secure payment experience', copy: 'Complete your order through the store’s protected checkout.' },
+            { icon: Truck, eyebrow: 'MADE FOR GIFTING', title: 'A thoughtful devotional gift', copy: 'Find meaningful pieces for puja, festivals and special moments.' },
+          ].map((item, index) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.eyebrow} className="group relative overflow-hidden rounded-2xl border border-amber-300/15 bg-gradient-to-br from-white/[0.07] to-white/[0.015] p-4 sm:p-5 transition-all duration-300 hover:-translate-y-1 hover:border-amber-300/40 hover:bg-white/[0.06]">
+                <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-amber-400/10 blur-2xl transition-opacity group-hover:opacity-100" />
+                <div className="relative flex items-start gap-3">
+                  <div className="rounded-xl border border-amber-300/20 bg-amber-300/10 p-2.5 text-amber-200">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[9px] font-bold tracking-[0.2em] text-amber-200/65">{item.eyebrow}</p>
+                    <h2 className="mt-1 font-cinzel text-sm font-bold leading-snug text-[#FFF4D1]">{item.title}</h2>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-300/75">{item.copy}</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
