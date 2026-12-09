@@ -15,6 +15,9 @@ const deliveryFee = 99;
 const festivalCouponCode = 'FEST15';
 const festivalDiscountPercent = 15;
 const maxCartItems = 50;
+const adminUnlockAttempts = new Map<string, { count: number; resetAt: number }>();
+const adminUnlockAttemptLimit = 5;
+const adminUnlockWindowMs = 15 * 60 * 1000;
 
 class GatewayError extends Error {}
 class ReviewVerificationError extends Error {}
@@ -1332,15 +1335,35 @@ app.post('/api/analytics/events', async (request: Request, response: Response) =
 
 // ==================== ADMIN DASHBOARD & ORDERS ====================
 app.post('/api/admin/unlock', (request: Request, response: Response) => {
+  const now = Date.now();
+  const clientKey = request.ip || request.socket.remoteAddress || 'unknown';
+  const attempt = adminUnlockAttempts.get(clientKey);
+  if (attempt && attempt.resetAt <= now) adminUnlockAttempts.delete(clientKey);
+  const current = adminUnlockAttempts.get(clientKey);
+  if (current && current.count >= adminUnlockAttemptLimit) {
+    response.setHeader('Retry-After', String(Math.max(1, Math.ceil((current.resetAt - now) / 1000))));
+    response.status(429).json({ error: 'Too many admin login attempts. Try again later.' });
+    return;
+  }
+
   const providedCode = String((request.body as { code?: string } | undefined)?.code || '').trim();
   if (!ADMIN_ACCESS_CODE) {
-    response.status(500).json({ error: 'ADMIN_ACCESS_CODE server env mein set nahi hai.' });
+    response.status(503).json({ error: 'Admin access is not configured.' });
     return;
   }
-  if (!providedCode || providedCode !== ADMIN_ACCESS_CODE) {
-    response.status(401).json({ error: 'Galat admin code.' });
+  const expected = Buffer.from(ADMIN_ACCESS_CODE);
+  const supplied = Buffer.from(providedCode);
+  const matches = supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+  if (!matches) {
+    const next = current && current.resetAt > now
+      ? { count: current.count + 1, resetAt: current.resetAt }
+      : { count: 1, resetAt: now + adminUnlockWindowMs };
+    adminUnlockAttempts.set(clientKey, next);
+    response.status(401).json({ error: 'Invalid admin credentials.' });
     return;
   }
+
+  adminUnlockAttempts.delete(clientKey);
   response.json({ ok: true, token: ADMIN_ACCESS_CODE });
 });
 

@@ -88,7 +88,6 @@ const galleryCategories: MediaItem['category'][] = [
   'varmala_wedding'
 ];
 const ADMIN_SESSION_STORAGE_KEY = 'ak_mala_admin_token';
-const ADMIN_CODE = ((import.meta.env as Record<string, string | undefined>).VITE_ADMIN_CODE ?? '').trim();
 
 function escapeCsv(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
@@ -400,14 +399,6 @@ export const AdminDashboardModal: React.FC = () => {
         const tokenValue = result.token || cleanedCode;
         setLocalAdminToken(tokenValue);
         setAdminAccessToken(tokenValue);
-        setAdminCode('');
-        showNotification('Seller Hub & Admin Studio unlocked!');
-        return;
-      }
-
-      if (ADMIN_CODE && cleanedCode === ADMIN_CODE) {
-        setLocalAdminToken(cleanedCode);
-        setAdminAccessToken(cleanedCode);
         setAdminCode('');
         showNotification('Seller Hub & Admin Studio unlocked!');
         return;
