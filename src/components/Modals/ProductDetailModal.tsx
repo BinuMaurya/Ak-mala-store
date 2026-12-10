@@ -180,7 +180,7 @@ export const ProductDetailModal: React.FC = () => {
               </button>
 
               <span className="absolute top-3 left-3 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-red-600 text-white shadow-md">
-                {product.discountPercent}% OFF
+                {product.discountPercent > 0 ? `${product.discountPercent}% OFF` : "SIZE-WISE PRICE"}
               </span>
             </div>
 
