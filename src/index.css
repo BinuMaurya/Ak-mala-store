@@ -219,3 +219,49 @@ footer a:hover { color: #f3d47d; }
 ::-webkit-scrollbar-track { background: #f4eadb; }
 ::-webkit-scrollbar-thumb { background: #8a263a; border: 1px solid rgba(212,175,55,.45); }
 ::-webkit-scrollbar-thumb:hover { background: #b8860b; }
+
+
+/* Consistent premium palette across every storefront section */
+body { background: #fff8eb !important; color: #432b23 !important; }
+main > section:not(.ak-hero-premium) {
+  background-color: #fff8eb;
+  color: #432b23;
+}
+main > section:not(.ak-hero-premium) h2,
+main > section:not(.ak-hero-premium) h3,
+main > section:not(.ak-hero-premium) h4 { color: #4d0d1d; }
+main > section:not(.ak-hero-premium) p { color: #765446; }
+main > section:not(.ak-hero-premium) .text-white,
+main > section:not(.ak-hero-premium) .text-gray-100,
+main > section:not(.ak-hero-premium) .text-gray-200,
+main > section:not(.ak-hero-premium) .text-gray-300 { color: #4b3028 !important; }
+main > section:not(.ak-hero-premium) .text-gray-400,
+main > section:not(.ak-hero-premium) .text-gray-500 { color: #886e5d !important; }
+main > section:not(.ak-hero-premium) .bg-\\[\\#050811\\]\\/60,
+main > section:not(.ak-hero-premium) .bg-\\[\\#040711\\],
+main > section:not(.ak-hero-premium) .bg-\\[\\#030712\\],
+main > section:not(.ak-hero-premium) .bg-\\[\\#050811\\] {
+  background: linear-gradient(145deg, #fffdf8, #f4e9d8) !important;
+}
+main > section:not(.ak-hero-premium) .bg-white\\/5,
+main > section:not(.ak-hero-premium) .bg-white\\/\\[0\\.03\\] {
+  background: rgba(255,255,255,.72) !important;
+  border-color: rgba(126,20,40,.16) !important;
+}
+main > section:not(.ak-hero-premium) [class*="border-white/"] {
+  border-color: rgba(126,20,40,.14) !important;
+}
+main > section:not(.ak-hero-premium) img {
+  transition: transform .65s cubic-bezier(.2,.8,.2,1), filter .45s ease;
+}
+main > section:not(.ak-hero-premium) .group:hover img {
+  transform: scale(1.045);
+}
+main > section:not(.ak-hero-premium) button:focus-visible,
+main > section:not(.ak-hero-premium) a:focus-visible {
+  outline: 2px solid #b8860b;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  main > section:not(.ak-hero-premium) img { transition: none !important; }
+}
