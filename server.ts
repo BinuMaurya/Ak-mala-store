@@ -1177,18 +1177,45 @@ app.post('/api/payments/verify', async (request: Request, response: Response) =>
 
     const order = await razorpayRequest<RazorpayOrder & { amount_paid: number }>(`/orders/${encodeURIComponent(orderId)}`, 'GET');
     const payment = await razorpayRequest<RazorpayPayment>(`/payments/${encodeURIComponent(paymentId)}`, 'GET');
-    if (payment.status !== 'captured') {
-      response.status(400).json({ error: 'Payment is not complete.' });
+    if (
+      payment.status !== 'captured' ||
+      payment.order_id !== orderId ||
+      payment.amount !== order.amount ||
+      payment.currency !== 'INR'
+    ) {
+      response.status(400).json({ error: 'Payment is not complete or its details do not match the order.' });
+      return;
+    }
+
+    const matchingOrders = await supabaseRequest<Array<StoredOrder & { razorpay_payment_id?: string }>>(
+      `orders?razorpay_order_id=eq.${encodeURIComponent(orderId)}&select=*&limit=1`,
+      'GET'
+    );
+    const storedOrder = matchingOrders[0];
+    if (!storedOrder || order.amount !== Math.round(storedOrder.total * 100)) {
+      response.status(404).json({ error: 'The matching store order could not be verified.' });
+      return;
+    }
+    if (storedOrder.payment_status === 'paid') {
+      if (storedOrder.razorpay_payment_id !== payment.id) {
+        response.status(409).json({ error: 'This order already has a different confirmed payment.' });
+        return;
+      }
+      response.json({ verified: true, paymentMethod: payment.method, orderNumber: storedOrder.order_number });
       return;
     }
 
     const savedOrders = await supabaseRequest<StoredOrder[]>(
-      `orders?razorpay_order_id=eq.${encodeURIComponent(orderId)}&select=*`,
+      `orders?id=eq.${encodeURIComponent(storedOrder.id)}&select=*`,
       'PATCH',
-      { payment_status: 'paid', razorpay_payment_id: payment.id },
+      { payment_status: 'paid', payment_method: payment.method, razorpay_payment_id: payment.id },
       'return=representation'
     );
-    response.json({ verified: true, orderNumber: savedOrders[0]?.order_number });
+    if (!savedOrders[0]) {
+      response.status(502).json({ error: 'Payment was verified, but the store order could not be updated. Please contact support.' });
+      return;
+    }
+    response.json({ verified: true, paymentMethod: payment.method, orderNumber: savedOrders[0].order_number });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to verify payment.';
     console.error('Payment verification failed:', message);
