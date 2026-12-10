@@ -562,7 +562,11 @@ export const CheckoutModal: React.FC = () => {
           {/* Secure Trust note */}
           <div className="flex items-center gap-2 p-3 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] text-gray-400">
             <Lock className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>Payments Razorpay ke through exact order amount (₹{finalTotal}) ke saath securely process hote hain.</span>
+            <span>
+              {paymentMethod === 'cod'
+                ? `Cash on Delivery selected. Abhi online payment nahi liya jayega; ₹${finalTotal} delivery ke waqt pay karein.`
+                : `Online payment Razorpay ke through ₹${finalTotal} ke liye securely process hoga.`}
+            </span>
           </div>
 
         </div>
