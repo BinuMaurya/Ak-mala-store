@@ -513,3 +513,37 @@ main > section:not(.ak-hero-premium) a:focus-visible {
 @media(prefers-reduced-motion:reduce) {
   .ak-hero-mandala,.ak-live-dot,.ak-hero-scene-shell {animation:none !important;translate:none !important;}
 }
+
+
+/* Animated signature mala in the cinematic hero */
+.ak-mala-hero-stage {
+  position:relative; z-index:1; min-height:440px; width:100%;
+  display:flex; align-items:center; justify-content:center; overflow:hidden;
+  border-radius:23px; isolation:isolate;
+  background:
+    radial-gradient(ellipse at 50% 38%,rgba(255,237,184,.96) 0%,rgba(191,121,47,.58) 43%,rgba(73,29,20,.98) 100%),
+    linear-gradient(135deg,#54231b,#c18a3d 48%,#4b1b18);
+  border:1px solid rgba(121,76,27,.65);
+  box-shadow:inset 0 0 90px rgba(255,250,225,.42),inset 0 -25px 60px rgba(71,28,20,.28),0 12px 28px rgba(67,34,20,.16);
+}
+.ak-mala-hero-stage::before {
+  content:"";position:absolute;inset:5%;border:1px solid rgba(255,220,139,.38);
+  border-radius:50%;box-shadow:0 0 35px rgba(255,205,105,.25),inset 0 0 35px rgba(255,205,105,.15);
+  pointer-events:none;
+}
+.ak-mala-hero-gif {
+  position:relative;z-index:1;display:block;width:min(100%,560px);
+  height:clamp(360px,48vw,520px);object-fit:contain;
+  filter:drop-shadow(0 24px 26px rgba(38,15,8,.38));
+}
+.ak-mala-hero-glow {
+  position:absolute;z-index:0;width:56%;aspect-ratio:1;border-radius:50%;
+  background:rgba(255,219,139,.22);filter:blur(42px);pointer-events:none;
+}
+@media(max-width:767px) {
+  .ak-mala-hero-stage {min-height:340px;border-radius:18px;}
+  .ak-mala-hero-gif {height:clamp(320px,100vw,420px);width:100%;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .ak-mala-hero-stage {animation:none !important;}
+}
