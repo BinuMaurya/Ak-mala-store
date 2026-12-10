@@ -10,8 +10,8 @@ const app = express();
 const port = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
 const ADMIN_ACCESS_CODE = String(process.env.ADMIN_ACCESS_CODE || '').trim();
-const freeDeliveryThreshold = 999;
-const deliveryFee = 99;
+const freeDeliveryThreshold = 200;
+const deliveryFee = 60;
 const festivalCouponCode = 'FEST15';
 const festivalDiscountPercent = 15;
 const maxCartItems = 50;
@@ -379,9 +379,7 @@ async function getOfferConfig(): Promise<OfferConfig> {
       : 0,
     startDate: typeof assets?.offerStartDate === 'string' ? assets.offerStartDate : '',
     endDate: typeof assets?.offerEndDate === 'string' ? assets.offerEndDate : '',
-    freeDeliveryThreshold: typeof configuredDeliveryMinimum === 'number' && Number.isSafeInteger(configuredDeliveryMinimum) && configuredDeliveryMinimum >= 0
-      ? configuredDeliveryMinimum
-      : freeDeliveryThreshold
+    freeDeliveryThreshold
   };
 }
 
