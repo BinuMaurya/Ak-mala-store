@@ -52,7 +52,7 @@ export const BestSellers: React.FC = () => {
 
   const handleAddToCart = (product: Product) => {
     if (!product.inStock || (product.stockQuantity !== undefined && product.stockQuantity <= 0)) return;
-    const chosenSize = activeSizeMap[product.id] || product.availableSizes[0]?.size || '22"';
+    const chosenSize = activeSizeMap[product.id] || product.availableSizes[0]?.size || '4"';
     addToCart(product, chosenSize);
     setAddedItemAnimation(product.id);
     setTimeout(() => setAddedItemAnimation(null), 1800);
@@ -185,7 +185,7 @@ export const BestSellers: React.FC = () => {
                   {/* Title & Flora Subtitle */}
                   <div>
                     <h3
-                      onClick={() => setSelectedProductForDetail(product)}
+                      onClick={() => { setSelectedProductForDetail(product); speakProductHindi(product.name, `${product.hindiDescription || product.description} उपलब्ध साइज़ 4, 6, 8, 10 और 12 इंच हैं।`, calculatedPrice); }}
                       className="font-semibold text-sm text-gray-100 group-hover:text-amber-300 transition-colors line-clamp-1 cursor-pointer"
                     >
                       {product.name}
@@ -231,13 +231,9 @@ export const BestSellers: React.FC = () => {
                         <span className="text-lg font-black text-[#F3E5AB]">
                           ₹{calculatedPrice}
                         </span>
-                        <span className="text-xs text-gray-500 line-through">
-                          ₹{calculatedOriginal}
-                        </span>
+                        {product.discountPercent > 0 && <span className="text-xs text-gray-500 line-through">₹{calculatedOriginal}</span>}
                       </div>
-                      <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                        {product.discountPercent}% OFF
-                      </span>
+                      {product.discountPercent > 0 && <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">{product.discountPercent}% OFF</span>}
                     </div>
 
                     <button
