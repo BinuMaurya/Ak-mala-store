@@ -37,6 +37,11 @@ export const CheckoutModal: React.FC = () => {
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'netbanking' | 'wallets' | 'cod'>('upi');
   const [isProcessing, setIsProcessing] = useState(false);
   const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [saveAddressOnDevice, setSaveAddressOnDevice] = useState(true);
+  const [savedDeviceAddress, setSavedDeviceAddress] = useState<{
+    id: string; label: string; recipientName: string; phone: string; line1: string;
+    line2?: string; city: string; state: string; pincode: string; isDefault: boolean;
+  } | null>(null);
   const [address, setAddress] = useState({
     name: user?.name || '',
     phone: user?.phone || '',
@@ -50,7 +55,15 @@ export const CheckoutModal: React.FC = () => {
 
   useEffect(() => {
     if (!isCheckoutOpen) return;
-    const savedAddress = customerAddresses.find((item) => item.isDefault) || customerAddresses[0];
+    let deviceAddress = null;
+    try {
+      const stored = localStorage.getItem('ak_mala_saved_checkout_address');
+      deviceAddress = stored ? JSON.parse(stored) : null;
+    } catch {
+      deviceAddress = null;
+    }
+    setSavedDeviceAddress(deviceAddress && typeof deviceAddress === 'object' ? deviceAddress : null);
+    const savedAddress = customerAddresses.find((item) => item.isDefault) || customerAddresses[0] || deviceAddress;
     if (savedAddress) {
       setSelectedAddressId(savedAddress.id);
       setAddress((current) => ({
@@ -92,6 +105,27 @@ export const CheckoutModal: React.FC = () => {
     if (!isValidAddress()) {
       showNotification('Pehle Name, valid Phone, Address, City, State aur 6-digit Pincode bharo.');
       return;
+    }
+    if (saveAddressOnDevice) {
+      const saved = {
+        id: 'device-saved-address',
+        label: 'Saved on this device',
+        recipientName: address.name.trim(),
+        phone: address.phone.trim(),
+        line1: address.line1.trim(),
+        line2: address.line2.trim(),
+        city: address.city.trim(),
+        state: address.state.trim(),
+        pincode: address.pincode.trim(),
+        isDefault: true
+      };
+      try {
+        localStorage.setItem('ak_mala_saved_checkout_address', JSON.stringify(saved));
+        setSavedDeviceAddress(saved);
+        setSelectedAddressId(saved.id);
+      } catch {
+        showNotification('Address is valid, but this device could not save it.');
+      }
     }
     setStep('payment');
   };
@@ -296,11 +330,12 @@ export const CheckoutModal: React.FC = () => {
                 <span className="text-[11px] text-gray-400">Total: ₹{finalTotal}</span>
               </div>
 
-              {customerAddresses.length > 0 && (
+              {(customerAddresses.length > 0 || savedDeviceAddress) && (
                 <select
                   value={selectedAddressId}
                   onChange={(event) => {
-                    const selected = customerAddresses.find((item) => item.id === event.target.value);
+                    const selected = customerAddresses.find((item) => item.id === event.target.value) ||
+                      (savedDeviceAddress?.id === event.target.value ? savedDeviceAddress : undefined);
                     setSelectedAddressId(event.target.value);
                     if (selected) {
                       setAddress({
@@ -319,6 +354,11 @@ export const CheckoutModal: React.FC = () => {
                   aria-label="Choose a saved address"
                 >
                   <option value="">Enter a new address</option>
+                  {savedDeviceAddress && (
+                    <option value={savedDeviceAddress.id}>
+                      {savedDeviceAddress.label} — {savedDeviceAddress.city}, {savedDeviceAddress.pincode}
+                    </option>
+                  )}
                   {customerAddresses.map((savedAddress) => (
                     <option key={savedAddress.id} value={savedAddress.id}>
                       {savedAddress.label}{savedAddress.isDefault ? ' (Default)' : ''} — {savedAddress.city}, {savedAddress.pincode}
@@ -327,6 +367,15 @@ export const CheckoutModal: React.FC = () => {
                 </select>
               )}
 
+              <label className="flex items-center gap-2 rounded-lg border border-emerald-400/20 bg-emerald-500/5 p-3 text-xs text-emerald-100 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={saveAddressOnDevice}
+                  onChange={(event) => setSaveAddressOnDevice(event.target.checked)}
+                  className="h-4 w-4 accent-emerald-500"
+                />
+                <span>Save this address on this device for next time</span>
+              </label>
               <input
                 type="text"
                 value={address.name}
