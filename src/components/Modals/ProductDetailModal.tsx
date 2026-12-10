@@ -44,12 +44,13 @@ export const ProductDetailModal: React.FC = () => {
   } = useApp();
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [selectedSize, setSelectedSize] = useState<'16"' | '22"' | '28"' | '36"'>('22"');
+  const [selectedSize, setSelectedSize] = useState<'4"' | '6"' | '8"' | '10"' | '12"'>('4"');
   const [pincode, setPincode] = useState('380001');
   const [pincodeStatus, setPincodeStatus] = useState<string | null>('Delivery available: Get it by 20 May - 22 May (Free Delivery)');
   const [copiedCoupon, setCopiedCoupon] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(true);
   const [view360Active, setView360Active] = useState(false);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const [productReviews, setProductReviews] = useState<Review[]>([]);
 
   useEffect(() => {
@@ -125,6 +126,8 @@ export const ProductDetailModal: React.FC = () => {
   };
 
   return (
+    <>
+    {zoomOpen && <div className="fixed inset-0 z-[70] bg-black/95 flex items-center justify-center p-3" onClick={() => setZoomOpen(false)}><button className="absolute top-5 right-5 text-white bg-black/60 rounded-full p-3" aria-label="Close zoom"> <X className="w-6 h-6" /></button><img src={images[activeImageIdx] || product.image} alt={`${product.name} enlarged`} className="max-w-full max-h-[90vh] object-contain cursor-zoom-out" /></div>}
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
       <div className="relative w-full max-w-4xl bg-[#080d1a] border-2 border-[#D4AF37]/50 rounded-3xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
         
@@ -165,11 +168,7 @@ export const ProductDetailModal: React.FC = () => {
           {/* Left: Gallery & 360 View */}
           <div className="space-y-4">
             <div className="relative h-80 sm:h-96 rounded-2xl overflow-hidden bg-black/50 border border-amber-500/30">
-              <img
-                src={images[activeImageIdx] || product.image}
-                alt={product.name}
-                className="w-full h-full object-cover transition-all duration-300"
-              />
+              <button type="button" onClick={() => setZoomOpen(true)} className="w-full h-full cursor-zoom-in" aria-label="Zoom product image"><img src={images[activeImageIdx] || product.image} alt={product.name} className="w-full h-full object-contain transition-all duration-300 hover:scale-105" /></button>
 
               {/* 360° Badge */}
               <button
@@ -462,5 +461,6 @@ export const ProductDetailModal: React.FC = () => {
 
       </div>
     </div>
+    </>
   );
 };
