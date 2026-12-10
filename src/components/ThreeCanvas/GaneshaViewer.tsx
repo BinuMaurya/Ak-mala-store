@@ -359,6 +359,18 @@ function GaneshaShrine({ textureUrl, primaryColor, secondaryColor }: ShrineProps
         ))}
       </group>
 
+      {/* Animated celestial orbit rings: layered depth behind the darshan frame */}
+      <group position={[0, 0.22, -0.32]}>
+        <mesh rotation={[Math.PI / 2.8, 0.12, 0]}>
+          <torusGeometry args={[1.92, 0.012, 8, 96]} />
+          <meshBasicMaterial color="#d8b45a" transparent opacity={0.58} />
+        </mesh>
+        <mesh rotation={[Math.PI / 2.8, -0.12, Math.PI / 2]}>
+          <torusGeometry args={[2.08, 0.008, 8, 96]} />
+          <meshBasicMaterial color="#fff0bd" transparent opacity={0.34} />
+        </mesh>
+      </group>
+
       {/* 3D Interactive Floral Mala & Brass Aarti Diyas */}
       <Dynamic3DMala primaryColor={primaryColor} secondaryColor={secondaryColor} />
       <BrassDiya position={[-1.48, -1.32, 0.42]} />
