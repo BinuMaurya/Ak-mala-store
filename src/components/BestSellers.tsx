@@ -117,7 +117,7 @@ export const BestSellers: React.FC = () => {
                 className="group relative rounded-3xl bg-[#0a0f1d] border border-[#D4AF37]/25 hover:border-[#E5C158]/70 transition-all duration-300 hover:-translate-y-1.5 shadow-xl hover:shadow-[0_15px_35px_rgba(212,175,55,0.2)] flex flex-col overflow-hidden"
               >
                 {/* Top Image & Overlays */}
-                <div className="relative h-64 overflow-hidden bg-black/40">
+                <div className="relative h-64 overflow-hidden bg-black/40 cursor-zoom-in" role="button" tabIndex={0} aria-label={`View ${product.name}`} onClick={(event) => { if ((event.target as HTMLElement).closest("button")) return; setSelectedProductForDetail(product); speakProductHindi(product.name, `${product.hindiDescription || product.description} उपलब्ध साइज़ 4, 6, 8, 10 और 12 इंच हैं।`, calculatedPrice); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { setSelectedProductForDetail(product); speakProductHindi(product.name, `${product.hindiDescription || product.description} उपलब्ध साइज़ 4, 6, 8, 10 और 12 इंच हैं।`, calculatedPrice); } }}>
                   <LazyImage
                     src={product.image}
                     alt={product.name}
