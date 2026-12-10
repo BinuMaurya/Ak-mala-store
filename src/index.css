@@ -289,3 +289,89 @@ main > section:not(.ak-hero-premium) a:focus-visible {
 .ak-hero-premium .ak-hero-ambient-one { opacity:.38; background:rgba(218,160,62,.34); }
 .ak-hero-premium .ak-hero-ambient-two { opacity:.3; background:rgba(157,77,43,.25); }
 @media(max-width:1023px) { .ak-hero-premium .ak-hero-3d-shell,.ak-divine-note { max-width:720px; margin-inline:auto; width:100%; } }
+
+
+/* Cinematic motion pass — premium motion without blocking shopping */
+.ak-hero-premium .ak-hero-3d-shell {
+  transform-style: preserve-3d;
+  animation: ak-frame-arrive 1.15s cubic-bezier(.2,.8,.2,1) both, ak-frame-float 7s ease-in-out 1.2s infinite;
+}
+.ak-hero-premium .ak-divine-note {
+  animation: ak-note-arrive .9s .18s cubic-bezier(.2,.8,.2,1) both;
+}
+.ak-hero-premium .ak-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+}
+.ak-hero-premium .ak-eyebrow::before {
+  content: "";
+  width: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b8860b);
+}
+.ak-hero-premium .ak-note-button,
+.ak-hero-premium button {
+  transform-style: preserve-3d;
+}
+.ak-hero-premium .ak-note-button:active,
+.ak-hero-premium button:active { transform: translateY(1px) scale(.985); }
+.ak-ganesha-stage {
+  isolation: isolate;
+}
+.ak-ganesha-stage::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -40% -65%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgba(255,248,218,.20) 49%, rgba(255,255,255,.48) 50%, rgba(255,248,218,.16) 51%, transparent 58%);
+  transform: translateX(-65%) rotate(8deg);
+  animation: ak-darshan-shimmer 9s ease-in-out 1.5s infinite;
+  mix-blend-mode: screen;
+}
+.ak-ganesha-stage::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 10px;
+  border: 1px solid rgba(255,244,207,.34);
+  border-radius: 22px;
+  pointer-events: none;
+  box-shadow: inset 0 0 35px rgba(255,245,207,.14), 0 0 25px rgba(194,145,53,.12);
+}
+.ak-ganesha-stage canvas { position: relative; z-index: 0; }
+.ak-hero-premium .ak-hero-ambient-one { animation-duration: 15s; }
+.ak-hero-premium .ak-hero-ambient-two { animation-duration: 18s; }
+@keyframes ak-frame-arrive {
+  from { opacity: 0; transform: perspective(1200px) rotateY(-7deg) translateY(22px) scale(.97); }
+  to { opacity: 1; transform: perspective(1200px) rotateY(0) translateY(0) scale(1); }
+}
+@keyframes ak-frame-float {
+  0%,100% { translate: 0 0; }
+  50% { translate: 0 -7px; }
+}
+@keyframes ak-note-arrive {
+  from { opacity: 0; transform: translateX(18px) translateY(10px); }
+  to { opacity: 1; transform: translateX(0) translateY(0); }
+}
+@keyframes ak-darshan-shimmer {
+  0%, 20% { transform: translateX(-65%) rotate(8deg); opacity: 0; }
+  35% { opacity: .8; }
+  62%, 100% { transform: translateX(65%) rotate(8deg); opacity: 0; }
+}
+@media (max-width: 1023px) {
+  .ak-hero-premium .ak-hero-3d-shell { animation: ak-frame-arrive 1s cubic-bezier(.2,.8,.2,1) both; }
+  .ak-ganesha-stage::before { animation-duration: 12s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ak-hero-premium .ak-hero-3d-shell,
+  .ak-hero-premium .ak-divine-note,
+  .ak-ganesha-stage::before,
+  .ak-hero-premium .ak-hero-ambient-one,
+  .ak-hero-premium .ak-hero-ambient-two {
+    animation: none !important;
+    transform: none !important;
+    translate: none !important;
+  }
+}
