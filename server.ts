@@ -172,9 +172,13 @@ async function supabaseRequest<T>(
         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...(prefer ? { Prefer: prefer } : {})
       },
-      ...(body ? { body: JSON.stringify(body) } : {})
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(10000)
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      throw new GatewayError('Database is taking too long to respond. Please try again in a moment.');
+    }
     throw new GatewayError('Could not reach the database. Please try again.');
   }
 
@@ -214,7 +218,8 @@ async function requireAdmin(request: Request): Promise<void> {
   }
 
   const response = await fetch(`${url}/auth/v1/user`, {
-    headers: { apikey: anonKey, Authorization: authorization }
+    headers: { apikey: anonKey, Authorization: authorization },
+    signal: AbortSignal.timeout(10000)
   });
   if (!response.ok) throw new Error('Your owner sign-in has expired. Please sign in again.');
   const authenticatedUser = (await response.json()) as { email?: string };
