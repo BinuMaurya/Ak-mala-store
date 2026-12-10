@@ -170,3 +170,52 @@ img { backface-visibility: hidden; }
   .ak-hero-ambient, .ak-hero-stars { animation: none !important; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+
+/* Premium storefront polish: cohesive temple-maroon + antique-gold UI */
+header.sticky {
+  background: rgba(78, 13, 29, .96) !important;
+  border-bottom: 1px solid rgba(212,175,55,.42) !important;
+  box-shadow: 0 12px 32px rgba(58,18,22,.16);
+}
+header.sticky .text-amber-200,
+header.sticky .text-amber-300,
+header.sticky .text-amber-400 { color: #f7e7bd !important; }
+header.sticky input {
+  background: rgba(255,250,240,.12) !important;
+  border-color: rgba(243,229,171,.38) !important;
+  color: #fffaf0 !important;
+}
+header.sticky input::placeholder { color: rgba(255,250,240,.68) !important; }
+header.sticky button:hover { filter: brightness(1.12); }
+#root > div.min-h-screen { color: #432b23 !important; }
+#root > div.min-h-screen main > section:not(.ak-hero-premium) {
+  color: #432b23;
+}
+#root > div.min-h-screen main > section h2 {
+  text-shadow: 0 1px 0 rgba(255,255,255,.65);
+}
+#devotional-gallery .rounded-2xl,
+#devotional-gallery .rounded-3xl {
+  border-color: rgba(126,20,40,.16);
+}
+#devotional-gallery img { transition: transform .7s cubic-bezier(.2,.8,.2,1), filter .5s ease; }
+#devotional-gallery button:hover img { transform: scale(1.045); }
+.ak-hero-premium .font-cinzel { letter-spacing: .015em; }
+.ak-hero-premium .rounded-full { box-shadow: 0 5px 18px rgba(115,65,28,.08); }
+#bestsellers-section .group.relative.rounded-3xl img {
+  transition: transform .8s cubic-bezier(.2,.8,.2,1), filter .6s ease;
+}
+#bestsellers-section .group.relative.rounded-3xl:hover img {
+  transform: scale(1.055);
+  filter: saturate(1.08);
+}
+footer {
+  background: linear-gradient(145deg, #4d0d1d 0%, #641126 55%, #3c0a17 100%) !important;
+  border-top: 1px solid rgba(212,175,55,.38) !important;
+}
+footer, footer p, footer span, footer a { color: #f8ead0; }
+footer a:hover { color: #f3d47d; }
+::-webkit-scrollbar-track { background: #f4eadb; }
+::-webkit-scrollbar-thumb { background: #8a263a; border: 1px solid rgba(212,175,55,.45); }
+::-webkit-scrollbar-thumb:hover { background: #b8860b; }
