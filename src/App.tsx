@@ -4,7 +4,7 @@ import { AnnouncementBar } from './components/AnnouncementBar';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
-import { Sparkles, BarChart3 } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { AnalyticsConsentNotice } from './components/AnalyticsConsentNotice';
 import { StoreAssistant } from './components/StoreAssistant';
 import { VoiceShoppingGuide } from './components/VoiceShoppingGuide';
@@ -77,23 +77,12 @@ const DevotionalFallback: React.FC<{ label?: string }> = ({ label = 'Loading Sac
 );
 
 const MainContent: React.FC = () => {
-  const { notification, setIsDashboardOpen, setIsAuthOpen } = useApp();
+  const { notification } = useApp();
   const [orderHistoryOpen, setOrderHistoryOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-[#030712] text-gray-100 flex flex-col font-sans selection:bg-[#D4AF37]/30 selection:text-[#E5C158] relative">
       
-      <div className="fixed bottom-20 lg:bottom-6 right-4 z-40">
-        <button
-          onClick={() => setIsDashboardOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/85 text-xs font-bold text-[#E5C158] hover:bg-white/10 transition-all border border-amber-500/30 cursor-pointer"
-          title="Unlock the seller dashboard with your admin code"
-        >
-          <BarChart3 className="w-3.5 h-3.5" />
-          <span>Seller Dashboard</span>
-        </button>
-      </div>
-
       {/* Global Toast Notification */}
       {notification && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-[#0b1222] border border-[#D4AF37] text-amber-200 text-xs font-semibold shadow-[0_10px_35px_rgba(0,0,0,0.8),0_0_20px_rgba(212,175,55,0.3)] backdrop-blur-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-4 duration-300">
