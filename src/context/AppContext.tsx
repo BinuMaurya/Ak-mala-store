@@ -37,7 +37,7 @@ const defaultSiteAssets: SiteAssetsConfig = {
   offerStartDate: '',
   offerEndDate: '',
   offerMinOrder: 0,
-  freeDeliveryThreshold: 999,
+  freeDeliveryThreshold: 200,
   customThaliImage: '/ganpati_darshan.jpg',
   brandTagline: 'Pure Devotion. Premium Quality.'
 };
@@ -829,7 +829,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     appliedCoupon?.toUpperCase() === siteAssets.offerCode.toUpperCase()
       ? Math.round(subtotal * (siteAssets.offerDiscountPercent / 100))
       : 0;
-  const deliveryCharge = subtotal >= (siteAssets.freeDeliveryThreshold ?? 999) || subtotal === 0 ? 0 : 99;
+  const deliveryCharge = subtotal >= 200 || subtotal === 0 ? 0 : 60;
   const finalTotal = Math.max(0, subtotal - discount + deliveryCharge);
 
   // Wishlist
