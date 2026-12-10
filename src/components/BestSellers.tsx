@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Product } from '../types';
 import { LazyImage } from './common/LazyImage';
+import { speakProductHindi } from './VoiceShoppingGuide';
 import {
   Heart,
   Star,
@@ -27,7 +28,7 @@ export const BestSellers: React.FC = () => {
     reviewSummaries
   } = useApp();
 
-  const [activeSizeMap, setActiveSizeMap] = useState<Record<string, '16"' | '22"' | '28"' | '36"'>>({});
+  const [activeSizeMap, setActiveSizeMap] = useState<Record<string, '4"' | '6"' | '8"' | '10"' | '12"'>>({});
   const [addedItemAnimation, setAddedItemAnimation] = useState<string | null>(null);
 
   const filterTabs = [
@@ -45,7 +46,7 @@ export const BestSellers: React.FC = () => {
       ? allProducts
       : allProducts.filter((p) => p.category === selectedCategory || p.tags.some(tag => tag.toLowerCase().includes(selectedCategory.toLowerCase())));
 
-  const handleSizeSelect = (productId: string, size: '16"' | '22"' | '28"' | '36"') => {
+  const handleSizeSelect = (productId: string, size: '4"' | '6"' | '8"' | '10"' | '12"') => {
     setActiveSizeMap((prev) => ({ ...prev, [productId]: size }));
   };
 
@@ -157,7 +158,7 @@ export const BestSellers: React.FC = () => {
 
                   {/* Quick View Button on Hover */}
                   <button
-                    onClick={() => setSelectedProductForDetail(product)}
+                    onClick={() => { setSelectedProductForDetail(product); speakProductHindi(product.name, `${product.hindiDescription || product.description} उपलब्ध साइज़ 4, 6, 8, 10 और 12 इंच हैं। रंग और सामग्री की जानकारी प्रोडक्ट विवरण में दी गई है।`, product.price); }}
                     className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-xl bg-black/80 hover:bg-black border border-[#D4AF37]/50 text-amber-200 text-xs font-semibold backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 cursor-pointer shadow-lg"
                   >
                     <Eye className="w-3.5 h-3.5" />
