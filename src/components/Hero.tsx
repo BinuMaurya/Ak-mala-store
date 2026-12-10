@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useApp } from '../context/AppContext';
-import { GaneshaViewer } from './ThreeCanvas/GaneshaViewer';
 import {
   Sparkles, ShoppingBag, ShieldCheck, Truck, Flower2,
   HeartHandshake, ArrowRight, Star, CircleCheck, WandSparkles
@@ -9,7 +8,6 @@ import { isOfferActive } from '../utils/offers';
 
 export const Hero: React.FC = () => {
   const { t, setIsCustomBuilderOpen, setSelectedCategory, siteAssets } = useApp();
-  const [selectedMalaColor, setSelectedMalaColor] = useState<'rose' | 'marigold' | 'mogra' | 'orchid' | 'lotus'>('rose');
 
   const badges = [
     { title: t('heroBadge1'), desc: 'Traditional Karigari', icon: HeartHandshake },
@@ -53,23 +51,30 @@ export const Hero: React.FC = () => {
           <div className="lg:col-span-7 relative">
             <div className="ak-hero-scene-label">
               <span className="ak-live-dot" />
-              INTERACTIVE 3D DARSHAN
+              360° MALA SHOWCASE
             </div>
             <div className="ak-hero-3d-shell ak-hero-scene-shell">
               <div className="ak-scene-corner ak-scene-corner-tl" />
               <div className="ak-scene-corner ak-scene-corner-br" />
-              <GaneshaViewer
-                malaColor={selectedMalaColor}
-                onColorChange={setSelectedMalaColor}
-              />
+              <div className="ak-mala-hero-stage" role="img" aria-label="Red, white and green traditional beaded necklace rotating in a premium golden display">
+                <img
+                  src="https://res.cloudinary.com/thau92tz/image/upload/v1796880200/file_0000000094f08208ba1fed119d273c03.gif"
+                  alt="Traditional red, white and green beaded mala, animated rotating showcase"
+                  className="ak-mala-hero-gif"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                />
+                <span className="ak-mala-hero-glow" aria-hidden="true" />
+              </div>
               <div className="ak-scene-caption">
                 <span className="ak-caption-om">ॐ</span>
-                <span>DIVINE DETAILS · GOLDEN LIGHT · HANDCRAFTED MALA</span>
+                <span>360° PRODUCT VIEW · GOLDEN LIGHT · HANDCRAFTED MALA</span>
               </div>
             </div>
             <div className="ak-scene-floating-note">
               <span className="ak-floating-icon"><WandSparkles className="w-4 h-4" /></span>
-              <span><strong>Your colours, your creation</strong><small>Choose a mala shade in the 3D studio</small></span>
+              <span><strong>Discover every angle</strong><small>Explore our signature mala in motion</small></span>
             </div>
           </div>
 
