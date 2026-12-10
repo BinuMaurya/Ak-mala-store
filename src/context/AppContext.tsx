@@ -23,7 +23,7 @@ import { supabase } from '../services/supabase';
 import { isOfferActive } from '../utils/offers';
 import type { Session } from '@supabase/supabase-js';
 
-type MalaSize = '4"' | '8"' | '12"' | '16"' | '22"' | '28"' | '36"';
+type MalaSize = '4"' | '6"' | '8"' | '10"' | '12"';
 
 const defaultSiteAssets: SiteAssetsConfig = {
   heroGaneshaImage: '/ganpati_bappa_3d.jpg',
