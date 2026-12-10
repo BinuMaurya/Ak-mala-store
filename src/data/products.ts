@@ -1,5 +1,17 @@
 import { Product } from '../types';
 
+// Real product photography uploaded to the connected AK MALA Cloudinary account.
+const cloudinaryProductImages = [
+  "https://res.cloudinary.com/thau92tz/image/upload/v1796876557/IMG-20261209-WA0029.jpg",
+  "https://res.cloudinary.com/thau92tz/image/upload/v1796876557/IMG-20261209-WA0028.jpg",
+  "https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0030.jpg",
+  "https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0031.jpg",
+  "https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0025.jpg",
+  "https://res.cloudinary.com/thau92tz/image/upload/v1796876555/IMG-20261209-WA0027.jpg",
+  "https://res.cloudinary.com/thau92tz/image/upload/v1796876554/IMG-20261209-WA0024.jpg",
+  "https://res.cloudinary.com/thau92tz/image/upload/v1796876553/IMG-20261209-WA0026.jpg"
+];
+
 export const products: Product[] = [
   {
     id: 'mala-01',
@@ -12,12 +24,8 @@ export const products: Product[] = [
     discountPercent: 29,
     rating: 4.8,
     reviewsCount: 125,
-    image: 'https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=800&auto=format&fit=crop&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1582794543139-8ac9cb0f7b11?w=800&auto=format&fit=crop&q=80'
-    ],
+    image: cloudinaryProductImages[0],
+    galleryImages: [cloudinaryProductImages[0], cloudinaryProductImages[1], cloudinaryProductImages[2]],
     tags: ['Best Seller', 'Ganpati Special'],
     flowers: ['Dutch Red Rose', 'Madurai White Mogra', 'Gold Zari Beads'],
     description: 'Handcrafted with premium quality flowers, this mala is perfect for Ganpati Bappa, temple decoration, gifting & festive occasions.',
@@ -44,11 +52,8 @@ export const products: Product[] = [
     discountPercent: 25,
     rating: 4.9,
     reviewsCount: 213,
-    image: 'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?w=800&auto=format&fit=crop&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=800&auto=format&fit=crop&q=80'
-    ],
+    image: cloudinaryProductImages[1],
+    galleryImages: [cloudinaryProductImages[1], cloudinaryProductImages[2], cloudinaryProductImages[3]],
     tags: ['Best Seller', 'Pure Roses'],
     flowers: ['Velvet Red Dutch Rose', 'Kundan Pearls', 'Brocade Dori'],
     description: 'Dense interwoven velvety Dutch red roses with gold tassels. Brings unmatched royal grandeur to your deity altar.',
@@ -75,11 +80,8 @@ export const products: Product[] = [
     discountPercent: 31,
     rating: 4.7,
     reviewsCount: 96,
-    image: 'https://images.unsplash.com/photo-1508615039623-a25605d2b022?w=800&auto=format&fit=crop&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1508615039623-a25605d2b022?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800&auto=format&fit=crop&q=80'
-    ],
+    image: cloudinaryProductImages[2],
+    galleryImages: [cloudinaryProductImages[2], cloudinaryProductImages[3], cloudinaryProductImages[4]],
     tags: ['Best Seller', 'Traditional'],
     flowers: ['Auspicious Yellow Marigold', 'White Mogra Buds', 'Durva Grass'],
     description: 'Bright auspicious yellow marigold blossoms with fresh white jasmine layers. Favoured by Lord Ganesha.',
@@ -106,11 +108,8 @@ export const products: Product[] = [
     discountPercent: 27,
     rating: 4.8,
     reviewsCount: 156,
-    image: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800&auto=format&fit=crop&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=800&auto=format&fit=crop&q=80'
-    ],
+    image: cloudinaryProductImages[3],
+    galleryImages: [cloudinaryProductImages[3], cloudinaryProductImages[4], cloudinaryProductImages[5]],
     tags: ['Best Seller', 'Festive Pick'],
     flowers: ['Pink Roses', 'White Mogra', 'Golden Marigold', 'Durva'],
     description: 'Artfully woven multi-flower garland featuring sacred blooms for Ganesh Sthapana and grand aartis.',
@@ -137,11 +136,8 @@ export const products: Product[] = [
     discountPercent: 29,
     rating: 4.9,
     reviewsCount: 105,
-    image: 'https://images.unsplash.com/photo-1602615509930-4e365022839b?w=800&auto=format&fit=crop&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1602615509930-4e365022839b?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?w=800&auto=format&fit=crop&q=80'
-    ],
+    image: cloudinaryProductImages[4],
+    galleryImages: [cloudinaryProductImages[4], cloudinaryProductImages[5], cloudinaryProductImages[6]],
     tags: ['Best Seller', 'Pink Aura'],
     flowers: ['Soft Pink Dutch Roses', 'White Jasmine Bud Fillers'],
     description: 'Serene blush pink petals designed to convey purity, grace, and tranquil devotion.',
@@ -168,10 +164,8 @@ export const products: Product[] = [
     discountPercent: 30,
     rating: 4.7,
     reviewsCount: 88,
-    image: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=800&auto=format&fit=crop&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=800&auto=format&fit=crop&q=80'
-    ],
+    image: cloudinaryProductImages[5],
+    galleryImages: [cloudinaryProductImages[5], cloudinaryProductImages[6], cloudinaryProductImages[7]],
     tags: ['Festive Pick', 'Sacred Lotus'],
     flowers: ['Pink Lotus Buds', 'White Mogra', 'Golden Latkan'],
     description: 'Adorned with auspicious dawn-picked pink lotus buds that bloom gently during puja rituals.',
@@ -198,10 +192,8 @@ export const products: Product[] = [
     discountPercent: 29,
     rating: 4.8,
     reviewsCount: 74,
-    image: 'https://images.unsplash.com/photo-1582794543139-8ac9cb0f7b11?w=800&auto=format&fit=crop&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1582794543139-8ac9cb0f7b11?w=800&auto=format&fit=crop&q=80'
-    ],
+    image: cloudinaryProductImages[6],
+    galleryImages: [cloudinaryProductImages[6], cloudinaryProductImages[7], cloudinaryProductImages[0]],
     tags: ['Traditional', 'Pure White'],
     flowers: ['Madurai Jasmine', 'Sacred Berries', 'Pearl Accents'],
     description: 'Classic pure white temple weave with auspicious red berry bead accents for contrast.',
@@ -228,10 +220,8 @@ export const products: Product[] = [
     discountPercent: 27,
     rating: 4.85,
     reviewsCount: 92,
-    image: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&auto=format&fit=crop&q=80',
-    galleryImages: [
-      'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&auto=format&fit=crop&q=80'
-    ],
+    image: cloudinaryProductImages[7],
+    galleryImages: [cloudinaryProductImages[7], cloudinaryProductImages[0], cloudinaryProductImages[1]],
     tags: ['Grand Weave', 'Best Seller'],
     flowers: ['Madurai Jasmine', 'Crimson Roses', 'Zari Border'],
     description: 'Thick braided multi-tiered temple style mala garland with dense flower clusters.',
