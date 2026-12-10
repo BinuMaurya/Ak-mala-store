@@ -46,7 +46,7 @@ export const ProductDetailModal: React.FC = () => {
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedSize, setSelectedSize] = useState<'4"' | '6"' | '8"' | '10"' | '12"'>('4"');
   const [pincode, setPincode] = useState('380001');
-  const [pincodeStatus, setPincodeStatus] = useState<string | null>('Delivery available: Get it by 20 May - 22 May (Free Delivery)');
+  const [pincodeStatus, setPincodeStatus] = useState<string | null>('₹200 या उससे ज़्यादा की खरीदारी पर ₹60 डिलीवरी मुफ़्त; ₹200 से कम पर ₹60 डिलीवरी चार्ज।');
   const [copiedCoupon, setCopiedCoupon] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(true);
   const [view360Active, setView360Active] = useState(false);
@@ -109,7 +109,7 @@ export const ProductDetailModal: React.FC = () => {
   const handleCheckPincode = (e: React.FormEvent) => {
     e.preventDefault();
     if (pincode.length === 6) {
-      setPincodeStatus(`Get it by 20 May - 22 May | Cold-chain dispatch verified!`);
+      setPincodeStatus('Delivery offer: ₹200 या उससे ज़्यादा की खरीदारी पर ₹60 डिलीवरी मुफ़्त; इससे कम पर ₹60 चार्ज।');
     } else {
       setPincodeStatus('Please enter a valid 6-digit Indian PIN code');
     }
