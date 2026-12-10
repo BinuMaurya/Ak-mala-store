@@ -265,3 +265,27 @@ main > section:not(.ak-hero-premium) a:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   main > section:not(.ak-hero-premium) img { transition: none !important; }
 }
+
+/* Cinematic AK MALA temple hero */
+.ak-hero-premium { padding-top:clamp(2rem,5vw,4.5rem); padding-bottom:clamp(3rem,6vw,5.5rem); }
+.ak-hero-premium::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:.28; background:radial-gradient(ellipse at 50% 40%,rgba(196,151,66,.23),transparent 48%),repeating-linear-gradient(115deg,transparent 0 68px,rgba(165,122,48,.045) 69px 70px); }
+.ak-hero-premium .ak-hero-3d-shell { position:relative; padding:clamp(8px,1.8vw,18px); border-radius:34px; background:linear-gradient(145deg,#fffdf7,#ead8b5 48%,#fffaf0); border:1px solid rgba(174,129,43,.48); box-shadow:0 28px 75px rgba(76,34,25,.18),inset 0 1px 0 #fff; }
+.ak-hero-premium .ak-hero-3d-shell::before { content:""; position:absolute; z-index:0; inset:5px; border:1px solid rgba(185,139,55,.35); border-radius:28px; pointer-events:none; }
+.ak-hero-premium .ak-hero-3d-shell::after { content:"✦"; position:absolute; z-index:3; top:-12px; left:50%; transform:translateX(-50%); width:34px; height:34px; display:grid; place-items:center; border-radius:50%; color:#7e1428; background:linear-gradient(145deg,#fff8e7,#d8b56a); border:1px solid #b98c3b; box-shadow:0 5px 18px rgba(94,53,19,.2); font-size:17px; }
+.ak-ganesha-stage { background:radial-gradient(ellipse at 50% 35%,#fff7df 0%,#e8d4ad 48%,#7b4c32 100%) !important; border:1px solid rgba(166,120,39,.62) !important; box-shadow:inset 0 0 65px rgba(255,250,225,.55),0 12px 30px rgba(67,34,20,.16) !important; }
+.ak-stage-aura { background:radial-gradient(ellipse at 50% 40%,rgba(255,248,215,.92),rgba(219,172,81,.22) 42%,transparent 72%),linear-gradient(180deg,rgba(255,250,235,.2),rgba(91,43,22,.12)); }
+.ak-ganesha-stage canvas { filter:drop-shadow(0 22px 26px rgba(64,35,17,.28)); }
+.ak-divine-note { position:relative; overflow:hidden; color:#4d0d1d; background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(245,229,199,.96)); border:1px solid rgba(173,126,43,.42); box-shadow:0 18px 45px rgba(75,39,22,.12),inset 0 1px 0 white; }
+.ak-divine-note::after { content:"ॐ"; position:absolute; right:-9px; bottom:-38px; font-family:serif; font-size:128px; color:rgba(150,102,35,.07); pointer-events:none; }
+.ak-eyebrow { font-size:9px; font-weight:800; letter-spacing:.2em; color:#9b7029; }
+.ak-divine-note h3 { color:#541126 !important; }
+.ak-divine-note p { color:#765446 !important; line-height:1.65; }
+.ak-note-divider { height:1px; margin:15px 0; background:linear-gradient(90deg,transparent,rgba(160,112,38,.4),transparent); }
+.ak-divine-note .grid strong,.ak-divine-note .grid span { display:block; }
+.ak-divine-note .grid strong { color:#6b2430; font-size:11px; }
+.ak-divine-note .grid span { color:#886e5d; font-size:10px; margin-top:3px; }
+.ak-note-button { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; gap:8px; border-radius:13px; padding:12px; color:#fff8e9; font-size:12px; font-weight:800; background:linear-gradient(110deg,#641126,#8d263c 55%,#a16b28); box-shadow:0 8px 22px rgba(100,17,38,.2); transition:transform .25s,box-shadow .25s; }
+.ak-note-button:hover { transform:translateY(-2px); box-shadow:0 12px 28px rgba(100,17,38,.28); }
+.ak-hero-premium .ak-hero-ambient-one { opacity:.38; background:rgba(218,160,62,.34); }
+.ak-hero-premium .ak-hero-ambient-two { opacity:.3; background:rgba(157,77,43,.25); }
+@media(max-width:1023px) { .ak-hero-premium .ak-hero-3d-shell,.ak-divine-note { max-width:720px; margin-inline:auto; width:100%; } }
