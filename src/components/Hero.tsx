@@ -108,7 +108,7 @@ export const Hero: React.FC = () => {
           {/* CENTER COLUMN: 3D Interactive Viewport or Murti Photo (5 cols) */}
           <div className="lg:col-span-5 flex flex-col items-center">
             
-            <div className="w-full relative">
+            <div className="w-full relative ak-hero-3d-shell">
               {/* The 3D Ganesha & Custom Mala Rotation Canvas */}
               <GaneshaViewer
                 malaColor={selectedMalaColor}
@@ -119,6 +119,19 @@ export const Hero: React.FC = () => {
 
           {/* RIGHT COLUMN: Floating Trust Cards & Quick Preview (3 cols) */}
           <div className="lg:col-span-3 flex flex-col space-y-3">
+            <div className="ak-divine-note rounded-2xl p-4">
+              <span className="ak-eyebrow">THE AK MALA EXPERIENCE</span>
+              <h3 className="font-cinzel text-lg font-bold mt-2">Crafted with devotion.</h3>
+              <p className="text-sm mt-2">Every mala tells a story. Explore handcrafted designs made to bring beauty to your sacred moments.</p>
+              <div className="ak-note-divider" />
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <div><strong>Handcrafted</strong><span>Care in every detail</span></div>
+                <div><strong>Made for Bappa</strong><span>Thoughtful designs</span></div>
+              </div>
+              <button onClick={() => setIsCustomBuilderOpen(true)} className="ak-note-button mt-4 w-full">
+                Design your own mala <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
             {/* Mini Interactive Promo Card: Ganpati Festival Special */}
             {isOfferActive(siteAssets) && (
             <div className="p-4 rounded-2xl bg-gradient-to-br from-[#2a1705] via-[#1a0f02] to-[#0d0701] border-2 border-[#D4AF37]/50 shadow-xl relative overflow-hidden group">
