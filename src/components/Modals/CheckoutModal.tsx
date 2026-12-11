@@ -26,6 +26,7 @@ export const CheckoutModal: React.FC = () => {
     deliveryCharge,
     finalTotal,
     user,
+    setIsAuthOpen,
     customerAddresses,
     refreshCustomerAccount,
     placeOrder,
@@ -90,6 +91,21 @@ export const CheckoutModal: React.FC = () => {
   }, [isCheckoutOpen, user?.id, user?.name, user?.phone, user?.email, customerAddresses]);
 
   if (!isCheckoutOpen) return null;
+
+  if (!user) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
+        <div className="relative w-full max-w-md rounded-3xl border-2 border-[#D4AF37]/50 bg-[#080d19] p-6 text-center shadow-2xl">
+          <button type="button" onClick={() => setIsCheckoutOpen(false)} className="absolute right-4 top-4 rounded-lg bg-white/5 p-2 text-gray-400" aria-label="Close checkout"><X className="h-5 w-5" /></button>
+          <Lock className="mx-auto h-10 w-10 text-amber-300" />
+          <h3 className="mt-4 font-cinzel text-xl font-bold text-white">Verify to continue checkout</h3>
+          <p className="mt-2 text-sm leading-6 text-gray-300">You can browse products and add items to your cart without signing in. To place an order, verify your email or mobile number with OTP.</p>
+          <button type="button" onClick={() => setIsAuthOpen(true)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E5C158] px-4 py-3 text-sm font-extrabold text-black">Continue with Email / Phone OTP</button>
+          <p className="mt-3 text-[11px] text-gray-500">Your cart will remain saved while you verify your account.</p>
+        </div>
+      </div>
+    );
+  }
 
   const getAddressValidationError = () => {
     if (!address.name.trim()) return 'Full name likhiye.';
