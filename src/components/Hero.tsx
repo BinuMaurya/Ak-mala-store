@@ -5,6 +5,7 @@ import {
   HeartHandshake, ArrowRight, Star, CircleCheck, WandSparkles
 } from 'lucide-react';
 import { isOfferActive } from '../utils/offers';
+import { Mala3DShowcase } from './Mala3DShowcase';
 
 export const Hero: React.FC = () => {
   const { t, setIsCustomBuilderOpen, setSelectedCategory, siteAssets } = useApp();
@@ -56,15 +57,8 @@ export const Hero: React.FC = () => {
             <div className="ak-hero-3d-shell ak-hero-scene-shell">
               <div className="ak-scene-corner ak-scene-corner-tl" />
               <div className="ak-scene-corner ak-scene-corner-br" />
-              <div className="ak-mala-hero-stage" role="img" aria-label="Red, white and green traditional beaded necklace rotating in a premium golden display">
-                <img
-                  src="https://res.cloudinary.com/thau92tz/image/upload/v1796880200/file_0000000094f08208ba1fed119d273c03.gif"
-                  alt="Traditional red, white and green beaded mala, animated rotating showcase"
-                  className="ak-mala-hero-gif"
-                  loading="eager"
-                  fetchPriority="high"
-                  decoding="async"
-                />
+              <div className="ak-mala-hero-stage ak-mala-hero-stage-3d">
+                <Mala3DShowcase />
                 <span className="ak-mala-hero-glow" aria-hidden="true" />
               </div>
               <div className="ak-scene-caption">
