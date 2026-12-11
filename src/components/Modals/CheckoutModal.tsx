@@ -34,6 +34,8 @@ export const CheckoutModal: React.FC = () => {
     showNotification
   } = useApp();
 
+  const [hasVerifiedSession, setHasVerifiedSession] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [step, setStep] = useState<'address' | 'payment'>('address');
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'netbanking' | 'wallets' | 'cod'>('upi');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -54,6 +56,36 @@ export const CheckoutModal: React.FC = () => {
     state: '',
     pincode: ''
   });
+
+  useEffect(() => {
+    if (!isCheckoutOpen) return;
+    let active = true;
+    setIsCheckingSession(true);
+    if (!supabase) {
+      setHasVerifiedSession(false);
+      setIsCheckingSession(false);
+      return;
+    }
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      setHasVerifiedSession(!error && Boolean(data.session?.user));
+      setIsCheckingSession(false);
+    }).catch(() => {
+      if (active) {
+        setHasVerifiedSession(false);
+        setIsCheckingSession(false);
+      }
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      setHasVerifiedSession(Boolean(session?.user));
+      setIsCheckingSession(false);
+    });
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [isCheckoutOpen]);
 
   useEffect(() => {
     if (!isCheckoutOpen) return;
@@ -92,7 +124,11 @@ export const CheckoutModal: React.FC = () => {
 
   if (!isCheckoutOpen) return null;
 
-  if (!user) {
+  if (isCheckingSession) {
+    return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"><div className="rounded-2xl border border-amber-400/30 bg-[#080d19] px-6 py-5 text-sm text-white">Checking secure customer session…</div></div>;
+  }
+
+  if (!hasVerifiedSession) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
         <div className="relative w-full max-w-md rounded-3xl border-2 border-[#D4AF37]/50 bg-[#080d19] p-6 text-center shadow-2xl">
