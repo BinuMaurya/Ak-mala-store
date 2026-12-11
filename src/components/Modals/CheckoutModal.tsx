@@ -93,17 +93,17 @@ export const CheckoutModal: React.FC = () => {
 
   const getAddressValidationError = () => {
     if (!address.name.trim()) return 'Full name likhiye.';
-    const phoneDigits = address.phone.replace(/\\D/g, '');
+    const phoneDigits = address.phone.replace(/\D/g, '');
     if (phoneDigits.length !== 10 && !(phoneDigits.length === 12 && phoneDigits.startsWith('91'))) {
       return 'Valid 10-digit mobile number likhiye.';
     }
-    if (address.email.trim() && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(address.email.trim())) {
+    if (address.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.email.trim())) {
       return 'Email galat hai. Email optional hai, ise khaali bhi chhod sakte hain.';
     }
     if (!address.line1.trim()) return 'House number aur street address likhiye.';
     if (!address.city.trim()) return 'City likhiye.';
     if (!address.state.trim()) return 'State likhiye.';
-    if (!/^\\d{6}$/.test(address.pincode.trim())) return '6-digit pincode likhiye.';
+    if (!/^\d{6}$/.test(address.pincode.trim())) return '6-digit pincode likhiye.';
     return '';
   };
 
