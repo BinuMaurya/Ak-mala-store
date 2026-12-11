@@ -36,6 +36,7 @@ export const CheckoutModal: React.FC = () => {
   const [step, setStep] = useState<'address' | 'payment'>('address');
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'netbanking' | 'wallets' | 'cod'>('upi');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [addressError, setAddressError] = useState('');
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [saveAddressOnDevice, setSaveAddressOnDevice] = useState(true);
   const [savedDeviceAddress, setSavedDeviceAddress] = useState<{
@@ -90,22 +91,32 @@ export const CheckoutModal: React.FC = () => {
 
   if (!isCheckoutOpen) return null;
 
-  const isValidAddress = () =>
-    Boolean(
-      address.name.trim() &&
-      (!address.email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.email.trim())) &&
-      address.line1.trim() &&
-      address.city.trim() &&
-      address.state.trim() &&
-      /^\d{6}$/.test(address.pincode.trim()) &&
-      /^\+?\d[\d\s()-]{8,}\d$/.test(address.phone.trim())
-    );
+  const getAddressValidationError = () => {
+    if (!address.name.trim()) return 'Full name likhiye.';
+    const phoneDigits = address.phone.replace(/\\D/g, '');
+    if (phoneDigits.length !== 10 && !(phoneDigits.length === 12 && phoneDigits.startsWith('91'))) {
+      return 'Valid 10-digit mobile number likhiye.';
+    }
+    if (address.email.trim() && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(address.email.trim())) {
+      return 'Email galat hai. Email optional hai, ise khaali bhi chhod sakte hain.';
+    }
+    if (!address.line1.trim()) return 'House number aur street address likhiye.';
+    if (!address.city.trim()) return 'City likhiye.';
+    if (!address.state.trim()) return 'State likhiye.';
+    if (!/^\\d{6}$/.test(address.pincode.trim())) return '6-digit pincode likhiye.';
+    return '';
+  };
+
+  const isValidAddress = () => !getAddressValidationError();
 
   const handleContinueToPayment = () => {
-    if (!isValidAddress()) {
-      showNotification('Pehle Name, valid Phone, Address, City, State aur 6-digit Pincode bharo.');
+    const validationError = getAddressValidationError();
+    if (validationError) {
+      setAddressError(validationError);
+      showNotification(validationError);
       return;
     }
+    setAddressError('');
     if (saveAddressOnDevice) {
       const saved = {
         id: 'device-saved-address',
@@ -330,6 +341,11 @@ export const CheckoutModal: React.FC = () => {
                 </span>
                 <span className="text-[11px] text-gray-400">Total: ₹{finalTotal}</span>
               </div>
+              {addressError && (
+                <p role="alert" className="rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                  {addressError}
+                </p>
+              )}
 
               {(customerAddresses.length > 0 || savedDeviceAddress) && (
                 <select
