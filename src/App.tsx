@@ -104,14 +104,14 @@ const MainContent: React.FC = () => {
           <Hero />
         </Suspense>
 
+        {/* Best Sellers Grid & Product Cards - show products before the long category list on mobile */}
+        <Suspense fallback={<DevotionalFallback label="Loading Best Sellers..." />}>
+          <BestSellers />
+        </Suspense>
+
         {/* Explore By Category */}
         <Suspense fallback={<DevotionalFallback label="Loading Sacred Categories..." />}>
           <CategoryExplorer />
-        </Suspense>
-
-        {/* Best Sellers Grid & Product Cards */}
-        <Suspense fallback={<DevotionalFallback label="Loading Best Sellers..." />}>
-          <BestSellers />
         </Suspense>
 
         {/* 4-Column Trust Badges Bar */}
