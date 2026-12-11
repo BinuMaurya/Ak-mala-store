@@ -10,8 +10,8 @@ const app = express();
 const port = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
 const ADMIN_ACCESS_CODE = String(process.env.ADMIN_ACCESS_CODE || '').trim();
-const freeDeliveryThreshold = 999;
-const deliveryFee = 99;
+const freeDeliveryThreshold = 200;
+const deliveryFee = 60;
 const festivalCouponCode = 'FEST15';
 const festivalDiscountPercent = 15;
 const maxCartItems = 50;
@@ -103,6 +103,7 @@ interface StoredReview {
   title: string;
   comment: string;
   photo_url: string | null;
+  photo_urls?: string[] | null;
   verified_purchase: boolean;
   status: 'pending' | 'approved' | 'rejected';
   created_at: string;
@@ -172,9 +173,13 @@ async function supabaseRequest<T>(
         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...(prefer ? { Prefer: prefer } : {})
       },
-      ...(body ? { body: JSON.stringify(body) } : {})
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(10000)
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      throw new GatewayError('Database is taking too long to respond. Please try again in a moment.');
+    }
     throw new GatewayError('Could not reach the database. Please try again.');
   }
 
@@ -214,7 +219,8 @@ async function requireAdmin(request: Request): Promise<void> {
   }
 
   const response = await fetch(`${url}/auth/v1/user`, {
-    headers: { apikey: anonKey, Authorization: authorization }
+    headers: { apikey: anonKey, Authorization: authorization },
+    signal: AbortSignal.timeout(10000)
   });
   if (!response.ok) throw new Error('Your owner sign-in has expired. Please sign in again.');
   const authenticatedUser = (await response.json()) as { email?: string };
@@ -231,9 +237,18 @@ async function getCustomerUserId(request: Request, optional = false): Promise<st
     throw new CustomerAuthError('Sign in to access your customer account.');
   }
   const { url, anonKey } = getSupabaseCredentials();
-  const response = await fetch(`${url}/auth/v1/user`, {
-    headers: { apikey: anonKey, Authorization: authorization }
-  });
+  let response: globalThis.Response;
+  try {
+    response = await fetch(`${url}/auth/v1/user`, {
+      headers: { apikey: anonKey, Authorization: authorization },
+      signal: AbortSignal.timeout(10000)
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      throw new GatewayError('Customer account verification timed out. Please try COD again.');
+    }
+    throw new GatewayError('Could not verify the customer account. Please try again.');
+  }
   if (!response.ok) throw new CustomerAuthError('Your customer sign-in has expired. Please sign in again.');
   const authenticatedUser = (await response.json()) as { id?: string };
   if (!authenticatedUser.id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(authenticatedUser.id)) {
@@ -379,9 +394,7 @@ async function getOfferConfig(): Promise<OfferConfig> {
       : 0,
     startDate: typeof assets?.offerStartDate === 'string' ? assets.offerStartDate : '',
     endDate: typeof assets?.offerEndDate === 'string' ? assets.offerEndDate : '',
-    freeDeliveryThreshold: typeof configuredDeliveryMinimum === 'number' && Number.isSafeInteger(configuredDeliveryMinimum) && configuredDeliveryMinimum >= 0
-      ? configuredDeliveryMinimum
-      : freeDeliveryThreshold
+    freeDeliveryThreshold
   };
 }
 
@@ -670,7 +683,8 @@ function presentReview(review: StoredReview) {
     rating: review.rating,
     title: review.title,
     comment: review.comment,
-    photoUrl: review.photo_url || undefined,
+    photoUrl: review.photo_url || review.photo_urls?.[0] || undefined,
+    photoUrls: review.photo_urls?.length ? review.photo_urls : review.photo_url ? [review.photo_url] : [],
     verifiedDevotee: review.verified_purchase,
     status: review.status,
     date: review.created_at
@@ -704,7 +718,7 @@ app.get('/api/reviews', async (request: Request, response: Response) => {
     const filter = productId ? `&product_id=eq.${encodeURIComponent(productId)}` : '';
     const [rows, summaries] = await Promise.all([
       supabaseRequest<StoredReview[]>(
-        `product_reviews?status=eq.approved${filter}&select=id,product_id,author,city,rating,title,comment,photo_url,verified_purchase,status,created_at&order=created_at.desc&limit=100`,
+        `product_reviews?status=eq.approved${filter}&select=id,product_id,author,city,rating,title,comment,photo_url,photo_urls,verified_purchase,status,created_at&order=created_at.desc&limit=100`,
         'GET'
       ),
       supabaseRequest<StoredReviewSummary[]>('product_review_summaries?select=product_id,average_rating,review_count', 'GET')
@@ -796,6 +810,7 @@ app.post('/api/reviews', async (request: Request, response: Response) => {
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     const comment = typeof body.comment === 'string' ? body.comment.trim() : '';
     const photoUrl = typeof body.photoUrl === 'string' ? body.photoUrl.trim() : '';
+    const photoUrls = Array.isArray(body.photoUrls) ? body.photoUrls.filter((value): value is string => typeof value === 'string').map((value) => value.trim()) : (photoUrl ? [photoUrl] : []);
     if (
       !/^AKM-[A-Z0-9]{5,12}$/.test(orderNumber) ||
       phone.length < 10 ||
@@ -809,7 +824,8 @@ app.post('/api/reviews', async (request: Request, response: Response) => {
       !title ||
       title.length > 120 ||
       !comment ||
-      comment.length > 2000
+      comment.length > 2000 ||
+      photoUrls.length > 5
     ) {
       response.status(400).json({ error: 'Enter valid order details and a rating, title, and review.' });
       return;
@@ -818,7 +834,7 @@ app.post('/api/reviews', async (request: Request, response: Response) => {
     const order = await verifyReviewPurchase(orderNumber, phone, productId);
 
     const { url } = getSupabaseCredentials();
-    if (photoUrl && !photoUrl.startsWith(`${url.replace(/\/$/, '')}/storage/v1/object/public/ak-mala-media/reviews/`)) {
+    if (photoUrls.some((value) => !value.startsWith(`${url.replace(/\/$/, '')}/storage/v1/object/public/ak-mala-media/reviews/`))) {
       response.status(400).json({ error: 'Use a photo uploaded with this review.' });
       return;
     }
@@ -842,7 +858,8 @@ app.post('/api/reviews', async (request: Request, response: Response) => {
         rating,
         title,
         comment,
-        photo_url: photoUrl || null,
+        photo_url: photoUrls[0] || null,
+        photo_urls: photoUrls,
         verified_purchase: true,
         status: 'pending'
       }],
@@ -1179,18 +1196,45 @@ app.post('/api/payments/verify', async (request: Request, response: Response) =>
 
     const order = await razorpayRequest<RazorpayOrder & { amount_paid: number }>(`/orders/${encodeURIComponent(orderId)}`, 'GET');
     const payment = await razorpayRequest<RazorpayPayment>(`/payments/${encodeURIComponent(paymentId)}`, 'GET');
-    if (payment.status !== 'captured') {
-      response.status(400).json({ error: 'Payment is not complete.' });
+    if (
+      payment.status !== 'captured' ||
+      payment.order_id !== orderId ||
+      payment.amount !== order.amount ||
+      payment.currency !== 'INR'
+    ) {
+      response.status(400).json({ error: 'Payment is not complete or its details do not match the order.' });
+      return;
+    }
+
+    const matchingOrders = await supabaseRequest<Array<StoredOrder & { razorpay_payment_id?: string }>>(
+      `orders?razorpay_order_id=eq.${encodeURIComponent(orderId)}&select=*&limit=1`,
+      'GET'
+    );
+    const storedOrder = matchingOrders[0];
+    if (!storedOrder || order.amount !== Math.round(storedOrder.total * 100)) {
+      response.status(404).json({ error: 'The matching store order could not be verified.' });
+      return;
+    }
+    if (storedOrder.payment_status === 'paid') {
+      if (storedOrder.razorpay_payment_id !== payment.id) {
+        response.status(409).json({ error: 'This order already has a different confirmed payment.' });
+        return;
+      }
+      response.json({ verified: true, paymentMethod: payment.method, orderNumber: storedOrder.order_number });
       return;
     }
 
     const savedOrders = await supabaseRequest<StoredOrder[]>(
-      `orders?razorpay_order_id=eq.${encodeURIComponent(orderId)}&select=*`,
+      `orders?id=eq.${encodeURIComponent(storedOrder.id)}&select=*`,
       'PATCH',
-      { payment_status: 'paid', razorpay_payment_id: payment.id },
+      { payment_status: 'paid', payment_method: payment.method, razorpay_payment_id: payment.id },
       'return=representation'
     );
-    response.json({ verified: true, orderNumber: savedOrders[0]?.order_number });
+    if (!savedOrders[0]) {
+      response.status(502).json({ error: 'Payment was verified, but the store order could not be updated. Please contact support.' });
+      return;
+    }
+    response.json({ verified: true, paymentMethod: payment.method, orderNumber: savedOrders[0].order_number });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to verify payment.';
     console.error('Payment verification failed:', message);

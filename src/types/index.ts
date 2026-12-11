@@ -16,7 +16,7 @@ export interface Product {
   description: string;
   hindiDescription: string;
   availableSizes: {
-    size: '16"' | '22"' | '28"' | '36"';
+    size: '4"' | '6"' | '8"' | '10"' | '12"';
     name: string;
     extraPrice: number;
   }[];
@@ -32,7 +32,7 @@ export interface CartItem {
   id: string;
   productId: string;
   product: Product;
-  selectedSize: '16"' | '22"' | '28"' | '36"';
+  selectedSize: '4"' | '6"' | '8"' | '10"' | '12"';
   quantity: number;
   customNotes?: string;
   pricePerUnit: number;
@@ -47,7 +47,7 @@ export interface CustomMalaConfig {
   flowerType: 'mogra' | 'rose' | 'marigold' | 'orchid' | 'lotus';
   pattern: 'single' | 'dual' | 'tricolor' | 'spiral';
   secondaryColor?: string;
-  size: '16"' | '22"' | '28"' | '36"';
+  size: '4"' | '6"' | '8"' | '10"' | '12"';
   deityTarget: string;
   finishing: 'zari_tassels' | 'pearls' | 'kundan' | 'simple';
   addHolyFragrance: boolean;
@@ -67,6 +67,7 @@ export interface Review {
   comment: string;
   verifiedDevotee: boolean;
   photoUrl?: string;
+  photoUrls?: string[];
   status?: 'pending' | 'approved' | 'rejected';
 }
 

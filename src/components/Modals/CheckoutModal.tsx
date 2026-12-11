@@ -26,6 +26,7 @@ export const CheckoutModal: React.FC = () => {
     deliveryCharge,
     finalTotal,
     user,
+    setIsAuthOpen,
     customerAddresses,
     refreshCustomerAccount,
     placeOrder,
@@ -33,10 +34,18 @@ export const CheckoutModal: React.FC = () => {
     showNotification
   } = useApp();
 
+  const [hasVerifiedSession, setHasVerifiedSession] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [step, setStep] = useState<'address' | 'payment'>('address');
   const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'netbanking' | 'wallets' | 'cod'>('upi');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [addressError, setAddressError] = useState('');
   const [selectedAddressId, setSelectedAddressId] = useState('');
+  const [saveAddressOnDevice, setSaveAddressOnDevice] = useState(true);
+  const [savedDeviceAddress, setSavedDeviceAddress] = useState<{
+    id: string; label: string; recipientName: string; phone: string; line1: string;
+    line2?: string; city: string; state: string; pincode: string; isDefault: boolean;
+  } | null>(null);
   const [address, setAddress] = useState({
     name: user?.name || '',
     phone: user?.phone || '',
@@ -50,7 +59,45 @@ export const CheckoutModal: React.FC = () => {
 
   useEffect(() => {
     if (!isCheckoutOpen) return;
-    const savedAddress = customerAddresses.find((item) => item.isDefault) || customerAddresses[0];
+    let active = true;
+    setIsCheckingSession(true);
+    if (!supabase) {
+      setHasVerifiedSession(false);
+      setIsCheckingSession(false);
+      return;
+    }
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      setHasVerifiedSession(!error && Boolean(data.session?.user));
+      setIsCheckingSession(false);
+    }).catch(() => {
+      if (active) {
+        setHasVerifiedSession(false);
+        setIsCheckingSession(false);
+      }
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      setHasVerifiedSession(Boolean(session?.user));
+      setIsCheckingSession(false);
+    });
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [isCheckoutOpen]);
+
+  useEffect(() => {
+    if (!isCheckoutOpen) return;
+    let deviceAddress = null;
+    try {
+      const stored = localStorage.getItem('ak_mala_saved_checkout_address');
+      deviceAddress = stored ? JSON.parse(stored) : null;
+    } catch {
+      deviceAddress = null;
+    }
+    setSavedDeviceAddress(deviceAddress && typeof deviceAddress === 'object' ? deviceAddress : null);
+    const savedAddress = customerAddresses.find((item) => item.isDefault) || customerAddresses[0] || deviceAddress;
     if (savedAddress) {
       setSelectedAddressId(savedAddress.id);
       setAddress((current) => ({
@@ -77,21 +124,71 @@ export const CheckoutModal: React.FC = () => {
 
   if (!isCheckoutOpen) return null;
 
-  const isValidAddress = () =>
-    Boolean(
-      address.name.trim() &&
-      (!address.email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.email.trim())) &&
-      address.line1.trim() &&
-      address.city.trim() &&
-      address.state.trim() &&
-      /^\d{6}$/.test(address.pincode.trim()) &&
-      /^\+?\d[\d\s()-]{8,}\d$/.test(address.phone.trim())
+  if (isCheckingSession) {
+    return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"><div className="rounded-2xl border border-amber-400/30 bg-[#080d19] px-6 py-5 text-sm text-white">Checking secure customer session…</div></div>;
+  }
+
+  if (!hasVerifiedSession) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
+        <div className="relative w-full max-w-md rounded-3xl border-2 border-[#D4AF37]/50 bg-[#080d19] p-6 text-center shadow-2xl">
+          <button type="button" onClick={() => setIsCheckoutOpen(false)} className="absolute right-4 top-4 rounded-lg bg-white/5 p-2 text-gray-400" aria-label="Close checkout"><X className="h-5 w-5" /></button>
+          <Lock className="mx-auto h-10 w-10 text-amber-300" />
+          <h3 className="mt-4 font-cinzel text-xl font-bold text-white">Verify to continue checkout</h3>
+          <p className="mt-2 text-sm leading-6 text-gray-300">You can browse products and add items to your cart without signing in. To place an order, verify your email or mobile number with OTP.</p>
+          <button type="button" onClick={() => setIsAuthOpen(true)} className="mt-5 w-full rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E5C158] px-4 py-3 text-sm font-extrabold text-black">Continue with Email / Phone OTP</button>
+          <p className="mt-3 text-[11px] text-gray-500">Your cart will remain saved while you verify your account.</p>
+        </div>
+      </div>
     );
+  }
+
+  const getAddressValidationError = () => {
+    if (!address.name.trim()) return 'Full name likhiye.';
+    const phoneDigits = address.phone.replace(/\D/g, '');
+    if (phoneDigits.length !== 10 && !(phoneDigits.length === 12 && phoneDigits.startsWith('91'))) {
+      return 'Valid 10-digit mobile number likhiye.';
+    }
+    if (address.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address.email.trim())) {
+      return 'Email galat hai. Email optional hai, ise khaali bhi chhod sakte hain.';
+    }
+    if (!address.line1.trim()) return 'House number aur street address likhiye.';
+    if (!address.city.trim()) return 'City likhiye.';
+    if (!address.state.trim()) return 'State likhiye.';
+    if (!/^\d{6}$/.test(address.pincode.trim())) return '6-digit pincode likhiye.';
+    return '';
+  };
+
+  const isValidAddress = () => !getAddressValidationError();
 
   const handleContinueToPayment = () => {
-    if (!isValidAddress()) {
-      showNotification('Pehle Name, valid Phone, Address, City, State aur 6-digit Pincode bharo.');
+    const validationError = getAddressValidationError();
+    if (validationError) {
+      setAddressError(validationError);
+      showNotification(validationError);
       return;
+    }
+    setAddressError('');
+    if (saveAddressOnDevice) {
+      const saved = {
+        id: 'device-saved-address',
+        label: 'Saved on this device',
+        recipientName: address.name.trim(),
+        phone: address.phone.trim(),
+        line1: address.line1.trim(),
+        line2: address.line2.trim(),
+        city: address.city.trim(),
+        state: address.state.trim(),
+        pincode: address.pincode.trim(),
+        isDefault: true
+      };
+      try {
+        localStorage.setItem('ak_mala_saved_checkout_address', JSON.stringify(saved));
+        setSavedDeviceAddress(saved);
+        setSelectedAddressId(saved.id);
+      } catch {
+        showNotification('Address is valid, but this device could not save it.');
+      }
     }
     setStep('payment');
   };
@@ -147,7 +244,8 @@ export const CheckoutModal: React.FC = () => {
             couponCode: discount > 0 ? appliedCoupon : null,
             customer,
             visitorId
-          })
+          }),
+          signal: AbortSignal.timeout(25000)
         });
         const result = await response.json() as {
           order?: { order_number: string; total: number; subtotal: number; discount: number; delivery_charge: number };
@@ -295,12 +393,18 @@ export const CheckoutModal: React.FC = () => {
                 </span>
                 <span className="text-[11px] text-gray-400">Total: ₹{finalTotal}</span>
               </div>
+              {addressError && (
+                <p role="alert" className="rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                  {addressError}
+                </p>
+              )}
 
-              {customerAddresses.length > 0 && (
+              {(customerAddresses.length > 0 || savedDeviceAddress) && (
                 <select
                   value={selectedAddressId}
                   onChange={(event) => {
-                    const selected = customerAddresses.find((item) => item.id === event.target.value);
+                    const selected = customerAddresses.find((item) => item.id === event.target.value) ||
+                      (savedDeviceAddress?.id === event.target.value ? savedDeviceAddress : undefined);
                     setSelectedAddressId(event.target.value);
                     if (selected) {
                       setAddress({
@@ -319,6 +423,11 @@ export const CheckoutModal: React.FC = () => {
                   aria-label="Choose a saved address"
                 >
                   <option value="">Enter a new address</option>
+                  {savedDeviceAddress && (
+                    <option value={savedDeviceAddress.id}>
+                      {savedDeviceAddress.label} — {savedDeviceAddress.city}, {savedDeviceAddress.pincode}
+                    </option>
+                  )}
                   {customerAddresses.map((savedAddress) => (
                     <option key={savedAddress.id} value={savedAddress.id}>
                       {savedAddress.label}{savedAddress.isDefault ? ' (Default)' : ''} — {savedAddress.city}, {savedAddress.pincode}
@@ -327,6 +436,15 @@ export const CheckoutModal: React.FC = () => {
                 </select>
               )}
 
+              <label className="flex items-center gap-2 rounded-lg border border-emerald-400/20 bg-emerald-500/5 p-3 text-xs text-emerald-100 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={saveAddressOnDevice}
+                  onChange={(event) => setSaveAddressOnDevice(event.target.checked)}
+                  className="h-4 w-4 accent-emerald-500"
+                />
+                <span>Save this address on this device for next time</span>
+              </label>
               <input
                 type="text"
                 value={address.name}
@@ -562,7 +680,11 @@ export const CheckoutModal: React.FC = () => {
           {/* Secure Trust note */}
           <div className="flex items-center gap-2 p-3 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] text-gray-400">
             <Lock className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>Payments Razorpay ke through exact order amount (₹{finalTotal}) ke saath securely process hote hain.</span>
+            <span>
+              {paymentMethod === 'cod'
+                ? `Cash on Delivery selected. Abhi online payment nahi liya jayega; ₹${finalTotal} delivery ke waqt pay karein.`
+                : `Online payment Razorpay ke through ₹${finalTotal} ke liye securely process hoga.`}
+            </span>
           </div>
 
         </div>
