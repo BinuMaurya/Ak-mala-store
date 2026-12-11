@@ -41,10 +41,19 @@ export const BestSellers: React.FC = () => {
     { id: 'wedding', label: 'Varmala Wedding Pairs' },
   ];
 
+  const categoryAliases: Record<string, string[]> = {
+    orchid: ['festive'],
+    tulsi: ['festive'],
+    wedding: ['festive'],
+  };
+  const selectedCategories = categoryAliases[selectedCategory] || [selectedCategory];
   const filteredProducts =
     selectedCategory === 'all'
       ? allProducts
-      : allProducts.filter((p) => p.category === selectedCategory || p.tags.some(tag => tag.toLowerCase().includes(selectedCategory.toLowerCase())));
+      : allProducts.filter((p) =>
+          selectedCategories.includes(p.category) ||
+          p.tags.some((tag) => tag.toLowerCase().includes(selectedCategory.toLowerCase()))
+        );
 
   const handleSizeSelect = (productId: string, size: '4"' | '6"' | '8"' | '10"' | '12"') => {
     setActiveSizeMap((prev) => ({ ...prev, [productId]: size }));
@@ -99,6 +108,17 @@ export const BestSellers: React.FC = () => {
         </div>
 
         {/* Product Cards Grid */}
+        {filteredProducts.length === 0 ? (
+          <div className="rounded-2xl border border-amber-500/25 bg-white/5 px-5 py-10 text-center">
+            <p className="font-semibold text-amber-100">Products in this collection are being added.</p>
+            <button
+              onClick={() => setSelectedCategory('all')}
+              className="mt-4 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E5C158] px-5 py-2.5 text-sm font-bold text-black"
+            >
+              View all available malas
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {filteredProducts.map((product) => {
             const reviewSummary = reviewSummaries.find((summary) => summary.productId === product.id);
@@ -263,6 +283,7 @@ export const BestSellers: React.FC = () => {
             );
           })}
         </div>
+        )}
 
       </div>
     </section>
