@@ -137,9 +137,9 @@ export const ReviewModal: React.FC = () => {
                 ))}
               </div>
               <p className="text-xs text-gray-300 mt-2 whitespace-pre-wrap">{review.comment}</p>
-              {review.photoUrl && (
-                <img src={review.photoUrl} alt={`Photo shared by ${review.author}`} className="mt-2 max-h-40 rounded-xl object-cover" />
-              )}
+              {(review.photoUrls?.length ? review.photoUrls : review.photoUrl ? [review.photoUrl] : []).map((photoUrl, index) => (
+                <img key={photoUrl} src={photoUrl} alt={`Customer review photo ${index + 1}`} className="mt-2 mr-2 inline-block max-h-40 rounded-xl object-cover" />
+              ))}
             </article>
           ))}
         </div>
