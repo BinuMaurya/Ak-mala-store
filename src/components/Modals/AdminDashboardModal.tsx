@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../services/supabase';
 import { uploadStoreMediaWithAdminToken } from '../../services/mediaStorage';
-import type { MediaItem, Product } from '../../types';
+import type { MediaItem, Product, Review } from '../../types';
 import {
   Activity,
   Camera,
@@ -21,6 +21,7 @@ import {
   Printer,
   RotateCcw,
   Save,
+  Star,
   Search,
   Settings,
   ShoppingBag,
@@ -67,7 +68,7 @@ interface DashboardData {
   events: DashboardEvent[];
 }
 
-type SellerTab = 'home' | 'orders' | 'catalog' | 'media' | 'store';
+type SellerTab = 'home' | 'orders' | 'reviews' | 'catalog' | 'media' | 'store';
 
 const orderStatuses = ['confirmed', 'packed', 'shipped', 'out_for_delivery', 'delivered'] as const;
 const productCategories: Product['category'][] = [
@@ -168,6 +169,8 @@ export const AdminDashboardModal: React.FC = () => {
   const isUnlocked = Boolean(activeToken);
 
   const [data, setData] = useState<DashboardData | null>(null);
+  const [reviewQueue, setReviewQueue] = useState<Review[]>([]);
+  const [reviewQueueLoading, setReviewQueueLoading] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [printingOrder, setPrintingOrder] = useState<DashboardOrder | null>(null);
@@ -278,6 +281,41 @@ export const AdminDashboardModal: React.FC = () => {
       cancelled = true;
     };
   }, [isDashboardOpen, activeToken]);
+
+  useEffect(() => {
+    if (!isDashboardOpen || !activeToken || activeTab !== 'reviews') return;
+    let cancelled = false;
+    setReviewQueueLoading(true);
+    void fetch('/api/admin/reviews?status=pending', {
+      headers: { Authorization: `Bearer ${activeToken}`, 'x-admin-code': activeToken }
+    }).then(async (response) => {
+      const result = await response.json() as { reviews?: Review[]; error?: string };
+      if (!response.ok) throw new Error(result.error || 'Reviews could not be loaded.');
+      if (!cancelled) setReviewQueue(result.reviews || []);
+    }).catch((loadError) => {
+      if (!cancelled) showNotification(loadError instanceof Error ? loadError.message : 'Reviews could not be loaded.');
+    }).finally(() => {
+      if (!cancelled) setReviewQueueLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [isDashboardOpen, activeToken, activeTab, showNotification]);
+
+  const moderateReview = async (reviewId: string, status: 'approved' | 'rejected') => {
+    if (!activeToken) return;
+    try {
+      const response = await fetch(`/api/admin/reviews/${encodeURIComponent(reviewId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${activeToken}`, 'x-admin-code': activeToken },
+        body: JSON.stringify({ status })
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Review could not be updated.');
+      setReviewQueue((current) => current.filter((item) => item.id !== reviewId));
+      showNotification(status === 'approved' ? 'Review published.' : 'Review rejected.');
+    } catch (moderationError) {
+      showNotification(moderationError instanceof Error ? moderationError.message : 'Review could not be updated.');
+    }
+  };
 
   const metrics = useMemo(() => {
     const events = data?.events || [];
@@ -734,6 +772,7 @@ export const AdminDashboardModal: React.FC = () => {
   const navItems: Array<{ id: SellerTab; label: string; badge?: number; icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'home', label: 'Home Overview', icon: Home },
     { id: 'orders', label: 'Orders', badge: data?.orders.length, icon: ShoppingBag },
+    { id: 'reviews', label: 'Customer Reviews', badge: reviewQueue.length, icon: Star },
     { id: 'catalog', label: 'Catalog (Add/Remove)', badge: allProducts.length, icon: Package },
     { id: 'media', label: 'Photos & Videos', badge: galleryItems.length + videosList.length, icon: ImagePlus },
     { id: 'store', label: 'Hero Murti & Offers', icon: Store }
@@ -1141,6 +1180,41 @@ export const AdminDashboardModal: React.FC = () => {
               )}
 
               {/* TAB 3: MEESHO-STYLE CATALOG (ADD / PHOTO UPLOAD / EDIT / REMOVE) */}
+              {activeTab === 'reviews' && (
+                <section className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h4 className="text-sm font-bold text-white">Customer Review Moderation</h4>
+                      <p className="mt-1 text-xs text-gray-400">Only verified order reviews appear here. Approve to publish or reject if it violates store review rules.</p>
+                    </div>
+                    <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-200">{reviewQueue.length} awaiting review</span>
+                  </div>
+                  {reviewQueueLoading ? <p className="text-sm text-gray-400">Loading customer reviews…</p> : reviewQueue.length === 0 ? (
+                    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-8 text-center text-sm text-gray-400">No pending customer reviews.</div>
+                  ) : reviewQueue.map((review) => (
+                    <article key={review.id} className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <p className="font-bold text-white">{review.title}</p>
+                          <p className="mt-1 text-xs text-gray-400">{review.author}{review.city ? ' · ' + review.city : ''} · Product: {allProducts.find((product) => product.id === review.productId)?.name || review.productId}</p>
+                        </div>
+                        <span className="text-xs text-emerald-300">Verified purchase</span>
+                      </div>
+                      <div className="flex items-center gap-1 text-amber-300">
+                        {[1,2,3,4,5].map((star) => <Star key={star} className={`h-4 w-4 ${star <= review.rating ? 'fill-amber-400 text-amber-400' : 'text-gray-600'}`} />)}
+                        <span className="ml-1 text-xs text-gray-400">{review.rating}/5</span>
+                      </div>
+                      <p className="whitespace-pre-wrap text-sm text-gray-200">{review.comment}</p>
+                      {(review.photoUrls?.length ? review.photoUrls : review.photoUrl ? [review.photoUrl] : []).map((photoUrl) => <img key={photoUrl} src={photoUrl} alt="Customer review" className="mr-2 inline-block h-24 w-24 rounded-xl border border-white/10 object-cover" />)}
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={() => void moderateReview(review.id, 'approved')} className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-white"><Check className="h-4 w-4" /> Approve & publish</button>
+                        <button type="button" onClick={() => void moderateReview(review.id, 'rejected')} className="inline-flex items-center gap-2 rounded-xl border border-red-400/30 px-4 py-2 text-xs font-bold text-red-300"><X className="h-4 w-4" /> Reject</button>
+                      </div>
+                    </article>
+                  ))}
+                </section>
+              )}
+
               {activeTab === 'catalog' && (
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-3">
