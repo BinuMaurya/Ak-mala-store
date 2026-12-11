@@ -77,13 +77,23 @@ export const StoreAssistant: React.FC = () => {
           }
         })
       });
-      const result = await response.json() as {
+      const responseText = await response.text();
+      let result: {
         reply?: string;
         products?: AssistantProduct[];
         error?: string;
       };
+      try {
+        result = JSON.parse(responseText) as typeof result;
+      } catch {
+        throw new Error(
+          responseText.trim().startsWith('<')
+            ? 'Assistant API route is not available on this deployment. Please refresh after the latest update.'
+            : 'Assistant server returned an invalid response. Please try again.'
+        );
+      }
       if (!response.ok) {
-        throw new Error(result.error || 'Assistant reply nahi de pa raha. Kripya dobara koshish karein.');
+        throw new Error(result.error || `Assistant request failed (HTTP ${response.status}). Please try again.`);
       }
       if (!result.reply) throw new Error('Assistant ka jawab khaali hai. Kripya dobara koshish karein.');
       setMessages((current) => [...current, {
