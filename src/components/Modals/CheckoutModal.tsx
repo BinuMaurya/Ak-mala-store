@@ -181,7 +181,8 @@ export const CheckoutModal: React.FC = () => {
             couponCode: discount > 0 ? appliedCoupon : null,
             customer,
             visitorId
-          })
+          }),
+          signal: AbortSignal.timeout(25000)
         });
         const result = await response.json() as {
           order?: { order_number: string; total: number; subtotal: number; discount: number; delivery_charge: number };
