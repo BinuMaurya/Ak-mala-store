@@ -286,9 +286,9 @@ export const ProductDetailModal: React.FC = () => {
                   <span className="text-[9px] text-emerald-300 whitespace-nowrap">Verified purchase</span>
                 </div>
                 <p className="text-xs text-gray-300 mt-2">{review.comment}</p>
-                {review.photoUrl && (
-                  <img src={review.photoUrl} alt={`Photo shared by ${review.author}`} className="mt-2 max-h-32 rounded-lg object-cover" />
-                )}
+                {(review.photoUrls?.length ? review.photoUrls : review.photoUrl ? [review.photoUrl] : []).map((photoUrl, index) => (
+                  <img key={photoUrl} src={photoUrl} alt={`Photo ${index + 1} shared by ${review.author}`} className="mt-2 max-h-32 rounded-lg object-cover" />
+                ))}
               </article>
             ))}
 
