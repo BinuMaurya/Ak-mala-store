@@ -236,9 +236,18 @@ async function getCustomerUserId(request: Request, optional = false): Promise<st
     throw new CustomerAuthError('Sign in to access your customer account.');
   }
   const { url, anonKey } = getSupabaseCredentials();
-  const response = await fetch(`${url}/auth/v1/user`, {
-    headers: { apikey: anonKey, Authorization: authorization }
-  });
+  let response: globalThis.Response;
+  try {
+    response = await fetch(`${url}/auth/v1/user`, {
+      headers: { apikey: anonKey, Authorization: authorization },
+      signal: AbortSignal.timeout(10000)
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      throw new GatewayError('Customer account verification timed out. Please try COD again.');
+    }
+    throw new GatewayError('Could not verify the customer account. Please try again.');
+  }
   if (!response.ok) throw new CustomerAuthError('Your customer sign-in has expired. Please sign in again.');
   const authenticatedUser = (await response.json()) as { id?: string };
   if (!authenticatedUser.id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(authenticatedUser.id)) {
