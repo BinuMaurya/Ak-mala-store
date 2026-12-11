@@ -2,10 +2,10 @@ import { Product } from '../types';
 
 // Real product photography uploaded to the connected AK MALA Cloudinary account.
 const cloudinaryProductImages = [
-  "https://res.cloudinary.com/thau92tz/image/upload/v1796876557/IMG-20261209-WA0029.jpg",
-  "https://res.cloudinary.com/thau92tz/image/upload/v1796876557/IMG-20261209-WA0028.jpg",
-  "https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0030.jpg",
-  "https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0031.jpg",
+  "https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0017.jpg",
+  "https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0018.jpg",
+  "https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0019.jpg",
+  "https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0020.jpg",
   "https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0025.jpg",
   "https://res.cloudinary.com/thau92tz/image/upload/v1796876555/IMG-20261209-WA0027.jpg",
   "https://res.cloudinary.com/thau92tz/image/upload/v1796876554/IMG-20261209-WA0024.jpg",
