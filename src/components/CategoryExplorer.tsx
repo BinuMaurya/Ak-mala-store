@@ -20,7 +20,7 @@ export const CategoryExplorer: React.FC = () => {
       id: 'rose',
       name: 'Red Rose Malas',
       hindiName: 'लाल गुलाब माला',
-      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876557/IMG-20261209-WA0029.jpg',
+      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0017.jpg',
       flowerType: 'Dutch Roses',
       tag: 'Royal'
     },
@@ -28,7 +28,7 @@ export const CategoryExplorer: React.FC = () => {
       id: 'mogra',
       name: 'White Mogra Malas',
       hindiName: 'श्वेत मोगरा माला',
-      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876557/IMG-20261209-WA0028.jpg',
+      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0018.jpg',
       flowerType: 'Madurai Jasmine',
       tag: 'Aromatic'
     },
@@ -36,7 +36,7 @@ export const CategoryExplorer: React.FC = () => {
       id: 'marigold',
       name: 'Yellow Genda Malas',
       hindiName: 'पीली गेंदा माला',
-      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0030.jpg',
+      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0019.jpg',
       flowerType: 'Kesariya & Yellow',
       tag: 'Auspicious'
     },
@@ -44,7 +44,7 @@ export const CategoryExplorer: React.FC = () => {
       id: 'orchid',
       name: 'Mixed Orchid Malas',
       hindiName: 'शाही आर्किड माला',
-      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0031.jpg',
+      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0020.jpg',
       flowerType: 'Thai Orchids',
       tag: 'Exotic'
     },
