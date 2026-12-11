@@ -103,6 +103,7 @@ interface StoredReview {
   title: string;
   comment: string;
   photo_url: string | null;
+  photo_urls?: string[] | null;
   verified_purchase: boolean;
   status: 'pending' | 'approved' | 'rejected';
   created_at: string;
@@ -682,7 +683,8 @@ function presentReview(review: StoredReview) {
     rating: review.rating,
     title: review.title,
     comment: review.comment,
-    photoUrl: review.photo_url || undefined,
+    photoUrl: review.photo_url || review.photo_urls?.[0] || undefined,
+    photoUrls: review.photo_urls?.length ? review.photo_urls : review.photo_url ? [review.photo_url] : [],
     verifiedDevotee: review.verified_purchase,
     status: review.status,
     date: review.created_at
@@ -716,7 +718,7 @@ app.get('/api/reviews', async (request: Request, response: Response) => {
     const filter = productId ? `&product_id=eq.${encodeURIComponent(productId)}` : '';
     const [rows, summaries] = await Promise.all([
       supabaseRequest<StoredReview[]>(
-        `product_reviews?status=eq.approved${filter}&select=id,product_id,author,city,rating,title,comment,photo_url,verified_purchase,status,created_at&order=created_at.desc&limit=100`,
+        `product_reviews?status=eq.approved${filter}&select=id,product_id,author,city,rating,title,comment,photo_url,photo_urls,verified_purchase,status,created_at&order=created_at.desc&limit=100`,
         'GET'
       ),
       supabaseRequest<StoredReviewSummary[]>('product_review_summaries?select=product_id,average_rating,review_count', 'GET')
@@ -808,6 +810,7 @@ app.post('/api/reviews', async (request: Request, response: Response) => {
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     const comment = typeof body.comment === 'string' ? body.comment.trim() : '';
     const photoUrl = typeof body.photoUrl === 'string' ? body.photoUrl.trim() : '';
+    const photoUrls = Array.isArray(body.photoUrls) ? body.photoUrls.filter((value): value is string => typeof value === 'string').map((value) => value.trim()) : (photoUrl ? [photoUrl] : []);
     if (
       !/^AKM-[A-Z0-9]{5,12}$/.test(orderNumber) ||
       phone.length < 10 ||
@@ -821,7 +824,8 @@ app.post('/api/reviews', async (request: Request, response: Response) => {
       !title ||
       title.length > 120 ||
       !comment ||
-      comment.length > 2000
+      comment.length > 2000 ||
+      photoUrls.length > 5
     ) {
       response.status(400).json({ error: 'Enter valid order details and a rating, title, and review.' });
       return;
@@ -830,7 +834,7 @@ app.post('/api/reviews', async (request: Request, response: Response) => {
     const order = await verifyReviewPurchase(orderNumber, phone, productId);
 
     const { url } = getSupabaseCredentials();
-    if (photoUrl && !photoUrl.startsWith(`${url.replace(/\/$/, '')}/storage/v1/object/public/ak-mala-media/reviews/`)) {
+    if (photoUrls.some((value) => !value.startsWith(`${url.replace(/\/$/, '')}/storage/v1/object/public/ak-mala-media/reviews/`))) {
       response.status(400).json({ error: 'Use a photo uploaded with this review.' });
       return;
     }
@@ -854,7 +858,8 @@ app.post('/api/reviews', async (request: Request, response: Response) => {
         rating,
         title,
         comment,
-        photo_url: photoUrl || null,
+        photo_url: photoUrls[0] || null,
+        photo_urls: photoUrls,
         verified_purchase: true,
         status: 'pending'
       }],
