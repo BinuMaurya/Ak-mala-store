@@ -67,6 +67,7 @@ export interface Review {
   comment: string;
   verifiedDevotee: boolean;
   photoUrl?: string;
+  photoUrls?: string[];
   status?: 'pending' | 'approved' | 'rejected';
 }
 
