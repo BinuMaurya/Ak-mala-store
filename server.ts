@@ -793,8 +793,15 @@ app.get('/api/reviews', async (request: Request, response: Response) => {
       supabaseRequest<StoredReview[]>(
         `product_reviews?status=eq.approved${filter}&select=id,product_id,author,city,rating,title,comment,photo_url,photo_urls,verified_purchase,status,created_at&order=created_at.desc&limit=100`,
         'GET'
-      ),
+      ).catch((error) => {
+        console.error('Customer reviews table query failed:', error);
+        throw error;
+      }),
       supabaseRequest<StoredReviewSummary[]>('product_review_summaries?select=product_id,average_rating,review_count', 'GET')
+        .catch((error) => {
+          console.error('Customer review summaries query failed:', error);
+          throw error;
+        })
     ]);
     response.json({
       reviews: rows.map(presentReview),
@@ -804,7 +811,8 @@ app.get('/api/reviews', async (request: Request, response: Response) => {
         reviewCount: summary.review_count
       }))
     });
-  } catch {
+  } catch (error) {
+    console.error('Customer reviews endpoint failed:', error);
     response.status(502).json({ error: 'Customer reviews could not be loaded.' });
   }
 });
