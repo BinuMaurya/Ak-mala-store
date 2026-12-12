@@ -26,6 +26,8 @@ export interface Product {
   videoUrl?: string;
   fragranceLevel: 'Subtle' | 'High' | 'Divine Sacred';
   bestForDeity: string;
+  sku?: string;
+  colors?: string[];
 }
 
 export interface CartItem {
