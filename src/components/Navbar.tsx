@@ -11,7 +11,6 @@ import {
   ChevronDown,
   Sparkles,
   Flame,
-  BarChart3,
   Sliders,
   Layers,
   Settings
@@ -25,7 +24,6 @@ export const Navbar: React.FC = () => {
     wishlistIds,
     setIsCartOpen,
     setIsCustomBuilderOpen,
-    setIsDashboardOpen,
     setIsAuthOpen,
     setIsAdminOpen,
     isOwner,
@@ -196,11 +194,8 @@ export const Navbar: React.FC = () => {
           <div className="flex items-center gap-2 sm:gap-4">
             {/* Wishlist Button */}
             {isOfferActive(siteAssets) && <button
-              onClick={() => {
-                const el = document.getElementById('bestsellers-section');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}
-              title="Sacred Wishlist"
+              onClick={() => setIsAuthOpen(true)}
+              title="Open wishlist in your customer account"
               className="relative p-2.5 rounded-2xl bg-black/30 border border-[#D4AF37]/25 text-amber-200 hover:text-white hover:border-[#D4AF37] transition-all cursor-pointer"
             >
               <Heart className="w-5 h-5" />
@@ -354,14 +349,6 @@ export const Navbar: React.FC = () => {
               <span>1,000+ Gallery</span>
             </button>
 
-            <button
-              onClick={() => setIsDashboardOpen(true)}
-              className="hover:text-[#E5C158] transition-colors cursor-pointer flex items-center gap-1 text-emerald-400"
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>Seller Dashboard</span>
-            </button>
-
             {isOwner && (
                 <button
                   onClick={() => setIsAdminOpen(true)}
@@ -430,15 +417,6 @@ export const Navbar: React.FC = () => {
               className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-left text-gray-200"
             >
               ✨ {t('navCustomMala')}
-            </button>
-            <button
-              onClick={() => {
-                setIsDashboardOpen(true);
-                setMobileMenuOpen(false);
-              }}
-              className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-left text-emerald-400"
-            >
-              📊 Seller Dashboard
             </button>
             {isOwner && (
               <button
