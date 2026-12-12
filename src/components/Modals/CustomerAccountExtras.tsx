@@ -15,6 +15,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<'activity' | 'payments' | 'settings'>('activity');
   const [recentIds, setRecentIds] = useState<string[]>([]);
+  const [sharedIds, setSharedIds] = useState<string[]>([]);
   const [avatarUrl, setAvatarUrl] = useState('');
   const [avatarBusy, setAvatarBusy] = useState(false);
 
@@ -26,9 +27,17 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
         const { data } = await supabase.auth.getSession();
         const token = data.session?.access_token;
         if (!token) return;
-        const response = await fetch('/api/customer/activity', { headers: { Authorization: `Bearer ${token}` } });
-        const result = await response.json() as { items?: Array<{ product_id: string }> };
-        if (active && response.ok && Array.isArray(result.items)) setRecentIds(result.items.map((item) => item.product_id));
+        const [activityResponse, profileResponse, sharedResponse] = await Promise.all([
+          fetch('/api/customer/activity', { headers: { Authorization: `Bearer ${token}` } }),
+          fetch('/api/customer/profile', { headers: { Authorization: `Bearer ${token}` } }),
+          fetch('/api/customer/shared-products', { headers: { Authorization: `Bearer ${token}` } })
+        ]);
+        const activityResult = await activityResponse.json() as { items?: Array<{ product_id: string }> };
+        const profileResult = await profileResponse.json() as { profile?: { avatar_url?: string | null } | null };
+        const sharedResult = await sharedResponse.json() as { items?: Array<{ product_id: string }> };
+        if (active && activityResponse.ok && Array.isArray(activityResult.items)) setRecentIds(activityResult.items.map((item) => item.product_id));
+        if (active && profileResponse.ok && profileResult.profile?.avatar_url) setAvatarUrl(profileResult.profile.avatar_url);
+        if (active && sharedResponse.ok && Array.isArray(sharedResult.items)) setSharedIds(sharedResult.items.map((item) => item.product_id));
       } catch { /* recent activity is optional when offline */ }
     })();
     return () => { active = false; };
@@ -94,6 +103,18 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
   };
 
   const shareProduct = async (product: typeof allProducts[number]) => {
+    const recordShare = async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) return;
+        await fetch('/api/customer/shared-products', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ productId: product.id })
+        });
+        setSharedIds((current) => [product.id, ...current.filter((id) => id !== product.id)]);
+      } catch { /* sharing itself must remain available */ }
+    };
     const url = new URL(window.location.href);
     url.searchParams.set('product', product.id);
     const shareData = { title: product.name, text: 'Explore this product at AK MALA', url: url.toString() };
@@ -102,7 +123,8 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
       else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareData.url);
         showNotification('Product link copied.');
-      } else showNotification('Sharing is not supported on this device.');
+      } else { showNotification('Sharing is not supported on this device.'); return; }
+      await recordShare();
     } catch (error) {
       if (error instanceof Error && error.name !== 'AbortError') showNotification('Could not share this product.');
     }
@@ -152,6 +174,15 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
           <button type="button" onClick={onOpenOrders} className="flex items-center gap-1 text-[11px] text-amber-200"><Package className="h-3 w-3" /> My orders</button>
         </div>
         <div className="mt-4 space-y-2">
+          <h4 className="flex items-center gap-1.5 text-xs font-bold text-white"><Share2 className="h-3.5 w-3.5 text-amber-200" /> Recently shared</h4>
+          {sharedIds.length ? sharedIds.map((id) => allProducts.find((product) => product.id === id)).filter((product): product is typeof allProducts[number] => Boolean(product)).slice(0, 6).map((product) => (
+            <div key={product.id} className="flex items-center gap-2 rounded-xl border border-white/10 p-2">
+              <img src={product.image} alt={product.name} className="h-10 w-10 rounded-lg object-cover" />
+              <span className="min-w-0 flex-1 truncate text-xs text-gray-200">{product.name}</span>
+            </div>
+          )) : <p className="text-[11px] text-gray-500">Products you share will appear here.</p>}
+        </div>
+        <div className="mt-4 space-y-2">
           <h4 className="flex items-center gap-1.5 text-xs font-bold text-white"><Clock className="h-3.5 w-3.5 text-amber-200" /> Recently viewed</h4>
           {recentIds.length ? recentIds.map((id) => allProducts.find((product) => product.id === id)).filter((product): product is typeof allProducts[number] => Boolean(product)).slice(0, 8).map((product) => (
             <div key={product.id} className="flex items-center gap-2 rounded-xl border border-white/10 p-2">
@@ -184,7 +215,19 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
           <option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option>
         </select>
         <div className="flex gap-2 rounded-lg bg-emerald-500/10 p-3 text-[11px] text-emerald-200"><ShieldCheck className="h-4 w-4 shrink-0" /><span>Your account is protected by verified sign-in. You can sign out securely below.</span></div>
-        <p className="text-[10px] leading-5 text-gray-400">For account deletion or personal-data requests, contact AK MALA support so the account and related order records can be handled safely.</p>
+        <button type="button" onClick={async () => {
+          if (!window.confirm('Submit an account deletion request? Your orders may need to be retained for legal and accounting records.')) return;
+          try {
+            const { data } = await supabase.auth.getSession();
+            const token = data.session?.access_token;
+            if (!token) throw new Error('Sign in again to request account deletion.');
+            const response = await fetch('/api/customer/account-deletion-request', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+            const result = await response.json() as { error?: string };
+            if (!response.ok) throw new Error(result.error || 'Request could not be submitted.');
+            showNotification('Account deletion request submitted for review.');
+          } catch (error) { showNotification(error instanceof Error ? error.message : 'Request could not be submitted.'); }
+        }} className="w-full rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2.5 text-xs font-semibold text-red-200">Request account deletion</button>
+        <p className="text-[10px] leading-5 text-gray-400">Deletion is reviewed by the store owner. Transaction records may be retained where legally required; the account is not deleted immediately.</p>
       </div>}
     </section>
   );
