@@ -89,7 +89,7 @@ export const CategoryExplorer: React.FC = () => {
   };
 
   return (
-    <section className="py-12 border-y border-[#D4AF37]/15 bg-[#050811]/60">
+    <section className="ak-category-section py-14 border-y border-[#D4AF37]/15 bg-[#050811]/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
@@ -121,7 +121,7 @@ export const CategoryExplorer: React.FC = () => {
         </div>
 
         {/* Circular Thumbnails Row with Hover Effects */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4 sm:gap-6">
+        <div className="ak-category-grid grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4 sm:gap-6">
           {categories.map((cat) => {
             const isSelected = selectedCategory === cat.id;
             return (
