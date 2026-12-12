@@ -1075,6 +1075,57 @@ app.put('/api/customer/wishlist', async (request: Request, response: Response) =
   }
 });
 
+app.get('/api/customer/shared-products', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to view shared products.');
+    const items = await supabaseRequest<Array<{ product_id: string; shared_at: string }>>(
+      `customer_shared_products?user_id=eq.${encodeURIComponent(userId)}&select=product_id,shared_at&order=shared_at.desc&limit=50`, 'GET'
+    );
+    response.json({ items });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Shared products could not be loaded.' });
+  }
+});
+
+app.post('/api/customer/shared-products', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to save shared activity.');
+    const body = getRequestBody(request);
+    const productId = typeof body.productId === 'string' ? body.productId.trim() : '';
+    if (!productId || productId.length > 120) {
+      response.status(400).json({ error: 'Invalid product.' });
+      return;
+    }
+    await supabaseRequest('customer_shared_products?on_conflict=user_id,product_id', 'POST',
+      [{ user_id: userId, product_id: productId, shared_at: new Date().toISOString() }],
+      'resolution=merge-duplicates,return=minimal');
+    response.status(204).end();
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Share activity could not be saved.' });
+  }
+});
+
+app.post('/api/customer/account-deletion-request', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to request account deletion.');
+    const existing = await supabaseRequest<Array<{ id: string }>>(
+      `customer_account_deletion_requests?user_id=eq.${encodeURIComponent(userId)}&status=in.(pending,reviewing)&select=id&limit=1`, 'GET'
+    );
+    if (existing.length) {
+      response.json({ requested: true, alreadyPending: true });
+      return;
+    }
+    await supabaseRequest('customer_account_deletion_requests', 'POST',
+      [{ user_id: userId, status: 'pending' }], 'return=minimal');
+    response.status(201).json({ requested: true });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Deletion request could not be submitted.' });
+  }
+});
+
 app.get('/api/customer/activity', async (request: Request, response: Response) => {
   try {
     const userId = await getCustomerUserId(request);
