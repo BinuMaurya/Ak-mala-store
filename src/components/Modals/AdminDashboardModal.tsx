@@ -194,7 +194,17 @@ export const AdminDashboardModal: React.FC = () => {
     stockQuantity: 25,
     image: '',
     description: 'Handcrafted fresh sacred mala with royal zari finish.',
-    bestForDeity: 'Ganpati Bappa & Temple'
+    bestForDeity: 'Ganpati Bappa & Temple',
+    sku: '',
+    colorsText: '',
+    sizesText: '12",22",36"',
+    tagsText: 'New Arrival,Handcrafted',
+    flowersText: 'Fresh Flowers,Gold Zari',
+    hindiName: '',
+    marathiName: '',
+    hindiDescription: '',
+    freshnessHours: 72,
+    fragranceLevel: 'Divine Sacred' as Product['fragranceLevel']
   });
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [editProductDraft, setEditProductDraft] = useState<{
@@ -204,6 +214,18 @@ export const AdminDashboardModal: React.FC = () => {
     originalPrice: number;
     stockQuantity: number;
     image: string;
+    description: string;
+    hindiDescription: string;
+    bestForDeity: string;
+    sku: string;
+    colorsText: string;
+    sizesText: string;
+    tagsText: string;
+    flowersText: string;
+    hindiName: string;
+    marathiName: string;
+    freshnessHours: number;
+    fragranceLevel: Product['fragranceLevel'];
   } | null>(null);
 
   // Media Studio state (Add & Remove Photos / Videos)
@@ -681,7 +703,17 @@ export const AdminDashboardModal: React.FC = () => {
       inStock: stockQuantity > 0,
       stockQuantity,
       fragranceLevel: 'Strong Sacred',
-      bestForDeity: newProduct.bestForDeity.trim() || 'Ganpati Bappa'
+      bestForDeity: newProduct.bestForDeity.trim() || 'Ganpati Bappa',
+      sku: newProduct.sku.trim() || undefined,
+      colors: newProduct.colorsText.split(',').map((v) => v.trim()).filter(Boolean),
+      tags: newProduct.tagsText.split(',').map((v) => v.trim()).filter(Boolean),
+      flowers: newProduct.flowersText.split(',').map((v) => v.trim()).filter(Boolean),
+      availableSizes: newProduct.sizesText.split(',').map((value) => value.trim()).filter(Boolean).map((size, index) => ({ size: size as Product['availableSizes'][number]['size'], name: `${size} Standard`, extraPrice: index === 0 ? 0 : 0 })),
+      hindiName: newProduct.hindiName.trim() || cleanName,
+      marathiName: newProduct.marathiName.trim() || cleanName,
+      hindiDescription: newProduct.hindiDescription.trim() || newProduct.description.trim(),
+      freshnessHours: Math.max(1, Number(newProduct.freshnessHours) || 72),
+      fragranceLevel: newProduct.fragranceLevel
     };
 
     addProduct(created);
@@ -693,7 +725,10 @@ export const AdminDashboardModal: React.FC = () => {
       stockQuantity: 25,
       image: '',
       description: 'Handcrafted fresh sacred mala with royal zari finish.',
-      bestForDeity: 'Ganpati Bappa & Temple'
+      bestForDeity: 'Ganpati Bappa & Temple',
+      sku: '', colorsText: '', sizesText: '12",22",36"', tagsText: 'New Arrival,Handcrafted',
+      flowersText: 'Fresh Flowers,Gold Zari', hindiName: '', marathiName: '', hindiDescription: '',
+      freshnessHours: 72, fragranceLevel: 'Divine Sacred'
     });
     setShowAddProductForm(false);
   };
@@ -713,7 +748,19 @@ export const AdminDashboardModal: React.FC = () => {
       discountPercent,
       stockQuantity,
       inStock: stockQuantity > 0,
-      image: editProductDraft.image.trim() || '/ganpati_bappa_3d.jpg'
+      image: editProductDraft.image.trim() || '/ganpati_bappa_3d.jpg',
+      description: editProductDraft.description.trim(),
+      hindiDescription: editProductDraft.hindiDescription.trim(),
+      bestForDeity: editProductDraft.bestForDeity.trim(),
+      sku: editProductDraft.sku.trim() || undefined,
+      colors: editProductDraft.colorsText.split(',').map((v) => v.trim()).filter(Boolean),
+      availableSizes: editProductDraft.sizesText.split(',').map((v) => v.trim()).filter(Boolean).map((size) => ({ size: size as Product['availableSizes'][number]['size'], name: `${size} Standard`, extraPrice: 0 })),
+      tags: editProductDraft.tagsText.split(',').map((v) => v.trim()).filter(Boolean),
+      flowers: editProductDraft.flowersText.split(',').map((v) => v.trim()).filter(Boolean),
+      hindiName: editProductDraft.hindiName.trim() || editProductDraft.name.trim(),
+      marathiName: editProductDraft.marathiName.trim() || editProductDraft.name.trim(),
+      freshnessHours: Math.max(1, Number(editProductDraft.freshnessHours) || 72),
+      fragranceLevel: editProductDraft.fragranceLevel
     });
     setEditingProductId(null);
     setEditProductDraft(null);
