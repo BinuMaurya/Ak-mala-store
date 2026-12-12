@@ -1442,7 +1442,7 @@ app.post('/api/payments/create-order', async (request: Request, response: Respon
     if (!['upi', 'card', 'netbanking', 'wallet'].includes(paymentMethod as string)) {
       throw new Error('Choose a supported payment method.');
     }
-    const customerUserId = await getCustomerUserId(request, true);
+    const customerUserId = await getCustomerUserId(request);
     const orderFields = await createStoredOrderFields(cartLines, customer, body.couponCode, visitorId, customerUserId);
     const order = await razorpayRequest<RazorpayOrder>('/orders', 'POST', {
       amount: orderFields.total * 100,
@@ -1485,6 +1485,7 @@ app.post('/api/payments/create-order', async (request: Request, response: Respon
 
 app.post('/api/payments/verify', async (request: Request, response: Response) => {
   try {
+    const customerUserId = await getCustomerUserId(request);
     const body = getRequestBody(request);
     const orderId = body.razorpay_order_id;
     const paymentId = body.razorpay_payment_id;
@@ -1519,7 +1520,7 @@ app.post('/api/payments/verify', async (request: Request, response: Response) =>
       'GET'
     );
     const storedOrder = matchingOrders[0];
-    if (!storedOrder || order.amount !== Math.round(storedOrder.total * 100)) {
+    if (!storedOrder || storedOrder.customer_user_id !== customerUserId || order.amount !== Math.round(storedOrder.total * 100)) {
       response.status(404).json({ error: 'The matching store order could not be verified.' });
       return;
     }
@@ -1568,7 +1569,7 @@ app.post('/api/orders/upi-qr', async (request: Request, response: Response) => {
       return;
     }
 
-    const customerUserId = await getCustomerUserId(request, true);
+    const customerUserId = await getCustomerUserId(request);
     const orderFields = await createStoredOrderFields(cartLines, customer, body.couponCode, visitorId, customerUserId);
     const [order] = await supabaseRequest<StoredOrder[]>(
       'orders',
@@ -1596,7 +1597,7 @@ app.post('/api/orders/cod', async (request: Request, response: Response) => {
     const cartLines = parseCartLines(body.cart);
     const customer = parseCheckoutCustomer(body.customer);
     const visitorId = parseVisitorId(body.visitorId);
-    const customerUserId = await getCustomerUserId(request, true);
+    const customerUserId = await getCustomerUserId(request);
     const orderFields = await createStoredOrderFields(cartLines, customer, body.couponCode, visitorId, customerUserId);
     const [order] = await supabaseRequest<StoredOrder[]>(
       'orders',
