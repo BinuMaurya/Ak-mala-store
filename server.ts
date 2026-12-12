@@ -1738,13 +1738,40 @@ app.get('/api/admin/access', async (request: Request, response: Response) => {
 app.get('/api/admin/data', async (request: Request, response: Response) => {
   try {
     await requireAdmin(request);
-    const [orders, events] = await Promise.all([
-      supabaseRequest<StoredOrder[]>('orders?select=*&order=created_at.desc&limit=500', 'GET'),
-      supabaseRequest<any[]>('analytics_events?select=*&order=created_at.desc&limit=2000', 'GET')
-    ]);
+
+    // Orders are essential to the seller workspace. Analytics are optional and
+    // must never prevent the owner from seeing or managing orders.
+    let orders: StoredOrder[];
+    try {
+      orders = await supabaseRequest<StoredOrder[]>(
+        'orders?select=*&order=created_at.desc&limit=500',
+        'GET'
+      );
+    } catch (error) {
+      console.error('Admin dashboard orders query failed:', error);
+      response.status(503).json({
+        error: 'Orders could not be loaded. Check the Supabase orders table and server database credentials.'
+      });
+      return;
+    }
+
+    let events: any[] = [];
+    try {
+      events = await supabaseRequest<any[]>(
+        'analytics_events?select=*&order=created_at.desc&limit=2000',
+        'GET'
+      );
+    } catch (error) {
+      console.error('Admin dashboard analytics query failed:', error);
+      // Keep the seller panel usable even if the optional analytics table is
+      // missing or its schema is not up to date.
+    }
+
+    response.setHeader('Cache-Control', 'no-store');
     response.json({ orders, events });
   } catch (error) {
-    response.status(403).json({ error: 'Unable to load owner data.' });
+    console.error('Admin dashboard authorization/load failed:', error);
+    response.status(403).json({ error: 'Owner authorization failed. Sign in again and retry.' });
   }
 });
 
