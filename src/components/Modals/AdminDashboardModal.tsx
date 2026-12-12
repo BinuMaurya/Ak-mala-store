@@ -1469,6 +1469,15 @@ export const AdminDashboardModal: React.FC = () => {
                           placeholder="Best For Deity (e.g. Ganpati Bappa)"
                           className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white"
                         />
+                        <input value={newProduct.sku} onChange={(e) => setNewProduct({ ...newProduct, sku: e.target.value })} placeholder="SKU / Product Code" className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
+                        <input value={newProduct.colorsText} onChange={(e) => setNewProduct({ ...newProduct, colorsText: e.target.value })} placeholder="Colours (comma separated)" className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
+                        <input value={newProduct.sizesText} onChange={(e) => setNewProduct({ ...newProduct, sizesText: e.target.value })} placeholder={'Sizes e.g. 4",6",8"'} className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
+                        <input value={newProduct.tagsText} onChange={(e) => setNewProduct({ ...newProduct, tagsText: e.target.value })} placeholder="Search tags (comma separated)" className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
+                        <input value={newProduct.flowersText} onChange={(e) => setNewProduct({ ...newProduct, flowersText: e.target.value })} placeholder="Materials / Flowers" className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
+                        <input value={newProduct.hindiName} onChange={(e) => setNewProduct({ ...newProduct, hindiName: e.target.value })} placeholder="Hindi Product Name" className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
+                        <input value={newProduct.marathiName} onChange={(e) => setNewProduct({ ...newProduct, marathiName: e.target.value })} placeholder="Marathi Product Name" className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
+                        <input type="number" min={1} value={newProduct.freshnessHours} onChange={(e) => setNewProduct({ ...newProduct, freshnessHours: Number(e.target.value) })} placeholder="Freshness (hours)" className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
+                        <select value={newProduct.fragranceLevel} onChange={(e) => setNewProduct({ ...newProduct, fragranceLevel: e.target.value as Product['fragranceLevel'] })} className="rounded-xl border border-white/15 bg-[#101827] p-2.5 text-xs text-white"><option value="Subtle">Subtle fragrance</option><option value="High">High fragrance</option><option value="Divine Sacred">Divine Sacred</option></select>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-3">
@@ -1498,13 +1507,10 @@ export const AdminDashboardModal: React.FC = () => {
                         )}
                       </div>
 
-                      <textarea
-                        rows={2}
-                        value={newProduct.description}
-                        onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
-                        placeholder="Product Description..."
-                        className="w-full rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white"
-                      />
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <textarea rows={3} value={newProduct.description} onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })} placeholder="Full product description..." className="w-full rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
+                        <textarea rows={3} value={newProduct.hindiDescription} onChange={(e) => setNewProduct({ ...newProduct, hindiDescription: e.target.value })} placeholder="Hindi product description..." className="w-full rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
+                      </div>
 
                       <div className="flex justify-end gap-2">
                         <button
@@ -1629,6 +1635,18 @@ export const AdminDashboardModal: React.FC = () => {
                                 placeholder="Image URL"
                                 className="col-span-2 rounded-lg border border-white/15 bg-black/60 p-2 text-white"
                               />
+                              <input value={editProductDraft.sku} onChange={(e) => setEditProductDraft({ ...editProductDraft, sku: e.target.value })} placeholder="SKU" className="rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
+                              <input value={editProductDraft.colorsText} onChange={(e) => setEditProductDraft({ ...editProductDraft, colorsText: e.target.value })} placeholder="Colours, comma separated" className="rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
+                              <input value={editProductDraft.sizesText} onChange={(e) => setEditProductDraft({ ...editProductDraft, sizesText: e.target.value })} placeholder="Sizes e.g. 4,6,8 inch" className="col-span-2 rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
+                              <input value={editProductDraft.tagsText} onChange={(e) => setEditProductDraft({ ...editProductDraft, tagsText: e.target.value })} placeholder="Tags" className="col-span-2 rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
+                              <input value={editProductDraft.flowersText} onChange={(e) => setEditProductDraft({ ...editProductDraft, flowersText: e.target.value })} placeholder="Materials / Flowers" className="col-span-2 rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
+                              <input value={editProductDraft.bestForDeity} onChange={(e) => setEditProductDraft({ ...editProductDraft, bestForDeity: e.target.value })} placeholder="Best for deity" className="col-span-2 rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
+                              <textarea value={editProductDraft.description} onChange={(e) => setEditProductDraft({ ...editProductDraft, description: e.target.value })} placeholder="Description" className="col-span-2 rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
+                              <textarea value={editProductDraft.hindiDescription} onChange={(e) => setEditProductDraft({ ...editProductDraft, hindiDescription: e.target.value })} placeholder="Hindi description" className="col-span-2 rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
+                              <input value={editProductDraft.hindiName} onChange={(e) => setEditProductDraft({ ...editProductDraft, hindiName: e.target.value })} placeholder="Hindi name" className="rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
+                              <input value={editProductDraft.marathiName} onChange={(e) => setEditProductDraft({ ...editProductDraft, marathiName: e.target.value })} placeholder="Marathi name" className="rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
+                              <input type="number" min={1} value={editProductDraft.freshnessHours} onChange={(e) => setEditProductDraft({ ...editProductDraft, freshnessHours: Number(e.target.value) })} placeholder="Freshness hours" className="rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
+                              <select value={editProductDraft.fragranceLevel} onChange={(e) => setEditProductDraft({ ...editProductDraft, fragranceLevel: e.target.value as Product['fragranceLevel'] })} className="rounded-lg border border-white/15 bg-[#101827] p-2 text-white"><option value="Subtle">Subtle</option><option value="High">High</option><option value="Divine Sacred">Divine Sacred</option></select>
                               <div className="col-span-2 flex justify-end gap-2">
                                 <button
                                   type="button"
@@ -1672,7 +1690,19 @@ export const AdminDashboardModal: React.FC = () => {
                                   price: product.price,
                                   originalPrice: product.originalPrice,
                                   stockQuantity: product.stockQuantity ?? 20,
-                                  image: product.image
+                                  image: product.image,
+                                  description: product.description,
+                                  hindiDescription: product.hindiDescription,
+                                  bestForDeity: product.bestForDeity,
+                                  sku: product.sku || '',
+                                  colorsText: (product.colors || []).join(', '),
+                                  sizesText: product.availableSizes.map((size) => size.size).join(','),
+                                  tagsText: product.tags.join(', '),
+                                  flowersText: product.flowers.join(', '),
+                                  hindiName: product.hindiName,
+                                  marathiName: product.marathiName,
+                                  freshnessHours: product.freshnessHours,
+                                  fragranceLevel: product.fragranceLevel
                                 });
                               }}
                               className="flex items-center gap-1 rounded-lg bg-blue-500/20 px-2.5 py-1.5 font-semibold text-blue-300 hover:bg-blue-500/30 cursor-pointer"
