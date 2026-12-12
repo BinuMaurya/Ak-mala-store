@@ -1209,13 +1209,13 @@ app.get('/api/customer/account', async (request: Request, response: Response) =>
       ),
       supabaseRequest<Array<{ user_id: string; full_name: string; phone: string; avatar_url: string | null; city: string; state: string; preferred_language: string }>>(
         `customer_profiles?user_id=eq.${encodedUserId}&select=user_id,full_name,phone,avatar_url,city,state,preferred_language&limit=1`, 'GET'
-      ),
+      ).catch(() => []),
       supabaseRequest<Array<{ product_id: string; created_at: string }>>(
         `customer_wishlist?user_id=eq.${encodedUserId}&select=product_id,created_at&order=created_at.desc`, 'GET'
-      ),
+      ).catch(() => []),
       supabaseRequest<Array<{ product_id: string; last_viewed_at: string }>>(
         `customer_product_activity?user_id=eq.${encodedUserId}&select=product_id,last_viewed_at&order=last_viewed_at.desc&limit=30`, 'GET'
-      )
+      ).catch(() => [])
     ]);
 
     response.json({
@@ -1243,7 +1243,7 @@ app.get('/api/customer/account', async (request: Request, response: Response) =>
       recentActivity: activity.map((item) => ({ productId: item.product_id, lastViewedAt: item.last_viewed_at })),
       paymentHistory: orders.map((order) => ({
         orderNumber: order.order_number, amount: order.total, method: order.payment_method,
-        status: order.payment_status, refundStatus: 'not_requested', createdAt: order.created_at
+        status: order.payment_status, refundStatus: null, createdAt: order.created_at
       }))
     });
   } catch (error) {
