@@ -877,7 +877,7 @@ app.get('/api/admin/reviews', async (request: Request, response: Response) => {
     await requireAdmin(request);
     const status = request.query.status === 'pending' ? '&status=eq.pending' : '';
     const rows = await supabaseRequest<StoredReview[]>(
-      `product_reviews?select=id,product_id,author,city,rating,title,comment,photo_url,verified_purchase,status,created_at&order=created_at.desc&limit=200${status}`,
+      `product_reviews?select=id,product_id,author,city,rating,title,comment,photo_url,photo_urls,verified_purchase,status,created_at&order=created_at.desc&limit=200${status}`,
       'GET'
     );
     response.json({ reviews: rows.map(presentReview) });
