@@ -6,8 +6,6 @@ import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { Sparkles } from 'lucide-react';
 import { AnalyticsConsentNotice } from './components/AnalyticsConsentNotice';
-import { StoreAssistant } from './components/StoreAssistant';
-import { VoiceShoppingGuide } from './components/VoiceShoppingGuide';
 
 // Lazy loading all major homepage sections & heavy components
 const Hero = lazy(() =>
@@ -104,44 +102,15 @@ const MainContent: React.FC = () => {
           <Hero />
         </Suspense>
 
-        {/* Best Sellers Grid & Product Cards - show products before the long category list on mobile */}
-        <Suspense fallback={<DevotionalFallback label="Loading Best Sellers..." />}>
+        {/* Clean shopping flow: products first, then categories, then essential trust points */}
+        <Suspense fallback={<DevotionalFallback label="Loading collections..." />}>
           <BestSellers />
         </Suspense>
-
-        {/* Explore By Category */}
-        <Suspense fallback={<DevotionalFallback label="Loading Sacred Categories..." />}>
+        <Suspense fallback={<DevotionalFallback label="Loading categories..." />}>
           <CategoryExplorer />
         </Suspense>
-
-        {/* 4-Column Trust Badges Bar */}
-        <Suspense fallback={<DevotionalFallback label="Loading Trust Standards..." />}>
+        <Suspense fallback={<DevotionalFallback label="Loading store information..." />}>
           <TrustBadges />
-        </Suspense>
-
-        {/* Create Your Own Custom Mala Banner */}
-        <Suspense fallback={<DevotionalFallback label="Loading Custom Mala Studio..." />}>
-          <CustomMalaBanner />
-        </Suspense>
-
-        {/* 4 Bottom Cards: Mala Videos, Customer Reviews, Why Choose AK Mala, Ganpati Special */}
-        <Suspense fallback={<DevotionalFallback label="Loading Community Darshans & Videos..." />}>
-          <BottomGridSection />
-        </Suspense>
-
-        {/* Interactive Custom Mala Studio */}
-        <Suspense fallback={<DevotionalFallback label="Loading Custom Studio Wizard..." />}>
-          <CustomMalaBuilder />
-        </Suspense>
-
-        {/* 1,000+ Media Gallery Section */}
-        <Suspense fallback={<DevotionalFallback label="Loading 1,000+ Devotional Gallery..." />}>
-          <GallerySection />
-        </Suspense>
-
-        {/* Easy Shopping Experience 6 Steps & Sub-Trust Bar */}
-        <Suspense fallback={<DevotionalFallback label="Loading Shopping Guide..." />}>
-          <EasyShoppingExperience />
         </Suspense>
       </main>
 
@@ -150,8 +119,6 @@ const MainContent: React.FC = () => {
 
       {/* Persistent Mobile Bottom Bar */}
       <MobileBottomNav onOpenOrders={() => setOrderHistoryOpen(true)} />
-      <StoreAssistant />
-      <VoiceShoppingGuide />
 
       {/* Interactive Global Modals with Suspense */}
       <Suspense fallback={null}>
