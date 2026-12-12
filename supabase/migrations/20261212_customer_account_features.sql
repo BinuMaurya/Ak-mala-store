@@ -47,3 +47,28 @@ alter table public.product_review_helpful_votes enable row level security;
 revoke all on public.customer_profiles, public.customer_wishlist,
   public.customer_product_activity, public.product_review_helpful_votes
   from anon, authenticated;
+
+
+-- Account activity and controlled deletion requests.
+create table if not exists public.customer_shared_products (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  product_id text not null,
+  shared_at timestamptz not null default now(),
+  primary key (user_id, product_id)
+);
+create index if not exists customer_shared_products_user_shared_idx
+  on public.customer_shared_products (user_id, shared_at desc);
+
+create table if not exists public.customer_account_deletion_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'reviewing', 'completed', 'rejected')),
+  requested_at timestamptz not null default now(),
+  processed_at timestamptz,
+  unique (user_id, status)
+);
+
+alter table public.customer_shared_products enable row level security;
+alter table public.customer_account_deletion_requests enable row level security;
+revoke all on public.customer_shared_products, public.customer_account_deletion_requests
+  from anon, authenticated;
