@@ -145,6 +145,65 @@ app.get('/api/plugins/status', (_request: Request, response: Response) => {
   });
 });
 
+// ==================== STORE ASSISTANT ====================
+app.post('/api/assistant/chat', async (request: Request, response: Response) => {
+  response.setHeader('Cache-Control', 'no-store');
+  const messages = request.body?.messages;
+  if (!Array.isArray(messages) || messages.length === 0 || messages.length > 10) {
+    response.status(400).json({ error: 'Please send a valid chat message.' });
+    return;
+  }
+  const safeMessages: Array<{ role: 'user' | 'assistant'; text: string }> = [];
+  for (const message of messages) {
+    if (
+      !message ||
+      (message.role !== 'user' && message.role !== 'assistant') ||
+      typeof message.text !== 'string' ||
+      !message.text.trim() ||
+      message.text.length > 1000
+    ) {
+      response.status(400).json({ error: 'Invalid chat message.' });
+      return;
+    }
+    safeMessages.push({ role: message.role, text: message.text.trim() });
+  }
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    response.status(503).json({ error: 'Store assistant is not configured on this deployment.' });
+    return;
+  }
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const result = await ai.models.generateContent({
+      model: 'gemini-flash-latest',
+      contents: safeMessages.map((message) => ({
+        role: message.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: message.text }]
+      })),
+      config: {
+        systemInstruction: [
+          "You are AK MALA Store's helpful shopping assistant.",
+          'Reply in simple Hindi or Hinglish, matching the customer language.',
+          'Help with mala selection, colors, designs, product descriptions, store offers, delivery, and order questions.',
+          'Only make claims supported by information in the conversation. Never invent product materials, stock, discounts, delivery dates, reviews, or guarantees.',
+          'If you do not know something, say so and direct the customer to store support.',
+          'Never ask for payment credentials, passwords, or OTPs.'
+        ].join(' ')
+      }
+    });
+    const reply = result.text?.trim();
+    if (!reply) {
+      response.status(502).json({ error: 'Assistant returned an empty reply. Please try again.' });
+      return;
+    }
+    response.status(200).json({ reply });
+  } catch {
+    response.status(502).json({
+      error: 'Gemini service did not return a response. Please check the API configuration and try again.'
+    });
+  }
+});
+
 // ==================== SUPABASE HELPERS ====================
 function getSupabaseCredentials() {
   const url = process.env.SUPABASE_URL;
