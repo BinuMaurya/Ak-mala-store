@@ -952,6 +952,164 @@ app.post('/api/admin/media/upload-url', async (request: Request, response: Respo
 });
 
 // ==================== PAYMENTS & ORDERS ====================
+
+// ==================== CUSTOMER PROFILE, WISHLIST & ACTIVITY ====================
+const customerUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+app.get('/api/customer/profile', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to access your profile.');
+    const rows = await supabaseRequest<Array<{ user_id: string; full_name: string; phone: string; avatar_url: string | null; city: string; state: string; preferred_language: string }>>(
+      `customer_profiles?user_id=eq.${encodeURIComponent(userId)}&select=user_id,full_name,phone,avatar_url,city,state,preferred_language&limit=1`, 'GET'
+    );
+    response.json({ profile: rows[0] || null });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Profile could not be loaded.' });
+  }
+});
+
+app.put('/api/customer/profile', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to update your profile.');
+    const body = getRequestBody(request);
+    const text = (value: unknown, max: number) => typeof value === 'string' ? value.trim().slice(0, max) : '';
+    const fullName = text(body.fullName, 100);
+    const phone = text(body.phone, 24);
+    const city = text(body.city, 100);
+    const state = text(body.state, 100);
+    const avatarUrl = text(body.avatarUrl, 500);
+    const language = body.preferredLanguage;
+    if (!fullName || (phone && phone.replace(/\D/g, '').length < 10) ||
+      (language !== undefined && !['en', 'hi', 'mr', 'gu'].includes(String(language))) ||
+      (avatarUrl && !/^https:\/\//i.test(avatarUrl))) {
+      response.status(400).json({ error: 'Enter valid profile details.' });
+      return;
+    }
+    const rows = await supabaseRequest<Array<Record<string, unknown>>>(
+      'customer_profiles?on_conflict=user_id',
+      'POST',
+      [{
+        user_id: userId, full_name: fullName, phone, city, state,
+        avatar_url: avatarUrl || null,
+        preferred_language: ['en', 'hi', 'mr', 'gu'].includes(String(language)) ? language : 'en',
+        updated_at: new Date().toISOString()
+      }],
+      'resolution=merge-duplicates,return=representation'
+    );
+    response.json({ profile: rows[0] || null, saved: true });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Profile could not be saved.' });
+  }
+});
+
+app.get('/api/customer/wishlist', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to access your wishlist.');
+    const rows = await supabaseRequest<Array<{ product_id: string; created_at: string }>>(
+      `customer_wishlist?user_id=eq.${encodeURIComponent(userId)}&select=product_id,created_at&order=created_at.desc`, 'GET'
+    );
+    response.json({ items: rows });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Wishlist could not be loaded.' });
+  }
+});
+
+app.put('/api/customer/wishlist', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to update your wishlist.');
+    const body = getRequestBody(request);
+    const productId = typeof body.productId === 'string' ? body.productId.trim() : '';
+    const action = body.action;
+    if (!productId || productId.length > 120 || !['add', 'remove'].includes(String(action))) {
+      response.status(400).json({ error: 'Invalid wishlist change.' });
+      return;
+    }
+    if (action === 'add') {
+      await supabaseRequest('customer_wishlist?on_conflict=user_id,product_id', 'POST',
+        [{ user_id: userId, product_id: productId }],
+        'resolution=ignore-duplicates,return=minimal');
+    } else {
+      await supabaseRequest(
+        `customer_wishlist?user_id=eq.${encodeURIComponent(userId)}&product_id=eq.${encodeURIComponent(productId)}`,
+        'DELETE'
+      );
+    }
+    response.json({ saved: true });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Wishlist could not be updated.' });
+  }
+});
+
+app.get('/api/customer/activity', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to access your activity.');
+    const rows = await supabaseRequest<Array<{ product_id: string; last_viewed_at: string }>>(
+      `customer_product_activity?user_id=eq.${encodeURIComponent(userId)}&select=product_id,last_viewed_at&order=last_viewed_at.desc&limit=30`, 'GET'
+    );
+    response.json({ items: rows });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Activity could not be loaded.' });
+  }
+});
+
+app.post('/api/customer/activity', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to save activity.');
+    const body = getRequestBody(request);
+    const productId = typeof body.productId === 'string' ? body.productId.trim() : '';
+    if (!productId || productId.length > 120) {
+      response.status(400).json({ error: 'Invalid product.' });
+      return;
+    }
+    await supabaseRequest('customer_product_activity?on_conflict=user_id,product_id', 'POST',
+      [{ user_id: userId, product_id: productId, last_viewed_at: new Date().toISOString() }],
+      'resolution=merge-duplicates,return=minimal');
+    response.status(204).end();
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Activity could not be saved.' });
+  }
+});
+
+app.post('/api/reviews/:id/helpful', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to mark a review helpful.');
+    const reviewId = request.params.id;
+    if (!customerUuidPattern.test(reviewId)) {
+      response.status(400).json({ error: 'Invalid review.' });
+      return;
+    }
+    const reviews = await supabaseRequest<Array<{ id: string }>>(
+      `product_reviews?id=eq.${encodeURIComponent(reviewId)}&status=eq.approved&select=id&limit=1`, 'GET'
+    );
+    if (!reviews.length) {
+      response.status(404).json({ error: 'Approved review not found.' });
+      return;
+    }
+    const prior = await supabaseRequest<Array<{ review_id: string }>>(
+      `product_review_helpful_votes?review_id=eq.${encodeURIComponent(reviewId)}&user_id=eq.${encodeURIComponent(userId)}&select=review_id&limit=1`, 'GET'
+    );
+    if (prior.length) {
+      response.status(409).json({ error: 'You have already marked this review helpful.' });
+      return;
+    }
+    await supabaseRequest('product_review_helpful_votes', 'POST',
+      [{ review_id: reviewId, user_id: userId }], 'return=minimal');
+    const votes = await supabaseRequest<Array<{ review_id: string }>>(
+      `product_review_helpful_votes?review_id=eq.${encodeURIComponent(reviewId)}&select=review_id`, 'GET'
+    );
+    response.json({ helpfulCount: votes.length, helpful: true });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Vote could not be saved.' });
+  }
+});
+
 app.get('/api/customer/account', async (request: Request, response: Response) => {
   try {
     const userId = await getCustomerUserId(request);
