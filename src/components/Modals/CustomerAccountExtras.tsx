@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../services/supabase';
-import { Heart, Share2, CreditCard, UserRound, Languages, Package, Save, Pencil, ShieldCheck, Clock, Camera } from 'lucide-react';
+import { Heart, Share2, CreditCard, UserRound, Languages, Package, Save, Pencil, ShieldCheck, Clock, Camera, MapPin, Trash2, Plus } from 'lucide-react';
 
 interface Props { onOpenOrders?: () => void; }
 
@@ -13,11 +13,35 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user?.name || '');
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<'activity' | 'orders' | 'payments' | 'settings'>('activity');
+  const [tab, setTab] = useState<'activity' | 'addresses' | 'orders' | 'payments' | 'settings'>('activity');
+  const [addresses, setAddresses] = useState<Array<{ id: string; label: string; recipientName: string; phone: string; line1: string; line2: string; city: string; state: string; pincode: string; isDefault: boolean }>>([]);
+  const [addressEditingId, setAddressEditingId] = useState<string | null>(null);
+  const [addressFormOpen, setAddressFormOpen] = useState(false);
+  const [addressSaving, setAddressSaving] = useState(false);
+  const [addressDraft, setAddressDraft] = useState({ label: 'Home', recipientName: user?.name || '', phone: user?.phone || '', line1: '', line2: '', city: '', state: '', pincode: '', isDefault: true });
   const [recentIds, setRecentIds] = useState<string[]>([]);
   const [sharedIds, setSharedIds] = useState<string[]>([]);
   const [avatarUrl, setAvatarUrl] = useState('');
   const [avatarBusy, setAvatarBusy] = useState(false);
+
+  useEffect(() => {
+    if (tab !== 'addresses') return;
+    let active = true;
+    void (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) throw new Error('Sign in to view saved addresses.');
+        const response = await fetch('/api/customer/account', { headers: { Authorization: `Bearer ${token}` } });
+        const result = await response.json() as { addresses?: typeof addresses; error?: string };
+        if (!response.ok) throw new Error(result.error || 'Saved addresses could not be loaded.');
+        if (active) setAddresses(Array.isArray(result.addresses) ? result.addresses : []);
+      } catch (error) {
+        if (active) showNotification(error instanceof Error ? error.message : 'Saved addresses could not be loaded.');
+      }
+    })();
+    return () => { active = false; };
+  }, [tab, user.id, showNotification]);
 
   useEffect(() => {
     if (tab !== 'activity') return;
@@ -120,6 +144,56 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
     }
   };
 
+  const saveAddress = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setAddressSaving(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error('Sign in to save a delivery address.');
+      const response = await fetch('/api/customer/addresses', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ ...addressDraft, ...(addressEditingId ? { id: addressEditingId } : {}) })
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Address could not be saved.');
+      const refreshed = await fetch('/api/customer/account', { headers: { Authorization: `Bearer ${token}` } });
+      const account = await refreshed.json() as { addresses?: typeof addresses };
+      if (!refreshed.ok) throw new Error('Address saved, but the list could not be refreshed.');
+      setAddresses(Array.isArray(account.addresses) ? account.addresses : []);
+      setAddressFormOpen(false);
+      setAddressEditingId(null);
+      showNotification('Delivery address saved.');
+    } catch (error) {
+      showNotification(error instanceof Error ? error.message : 'Address could not be saved.');
+    } finally { setAddressSaving(false); }
+  };
+
+  const removeAddress = async (id: string) => {
+    if (!window.confirm('Remove this saved delivery address?')) return;
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error('Sign in again to remove this address.');
+      const response = await fetch(`/api/customer/addresses/${encodeURIComponent(id)}`, {
+        method: 'DELETE', headers: { Authorization: `Bearer ${token}` }
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Address could not be removed.');
+      setAddresses((current) => current.filter((address) => address.id !== id));
+      showNotification('Saved address removed.');
+    } catch (error) {
+      showNotification(error instanceof Error ? error.message : 'Address could not be removed.');
+    }
+  };
+
+  const editAddress = (address: typeof addresses[number]) => {
+    setAddressEditingId(address.id);
+    setAddressDraft({ label: address.label, recipientName: address.recipientName, phone: address.phone, line1: address.line1, line2: address.line2, city: address.city, state: address.state, pincode: address.pincode, isDefault: address.isDefault });
+    setAddressFormOpen(true);
+  };
+
   const shareProduct = async (product: typeof allProducts[number]) => {
     const recordShare = async () => {
       try {
@@ -180,12 +254,35 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-1 rounded-xl bg-black/30 p-1">
+      <div className="grid grid-cols-5 gap-1 rounded-xl bg-black/30 p-1">
         <button type="button" onClick={() => setTab('activity')} className={`rounded-lg py-2 text-[10px] font-bold ${tab === 'activity' ? 'bg-amber-400 text-black' : 'text-gray-300'}`}><Heart className="mx-auto mb-1 h-4 w-4" /> Activity</button>
+        <button type="button" onClick={() => setTab('addresses')} className={`rounded-lg py-2 text-[10px] font-bold ${tab === 'addresses' ? 'bg-amber-400 text-black' : 'text-gray-300'}`}><MapPin className="mx-auto mb-1 h-4 w-4" /> Addresses</button>
         <button type="button" onClick={() => setTab('orders')} className={`rounded-lg py-2 text-[10px] font-bold ${tab === 'orders' ? 'bg-amber-400 text-black' : 'text-gray-300'}`}><Package className="mx-auto mb-1 h-4 w-4" /> Orders</button>
         <button type="button" onClick={() => setTab('payments')} className={`rounded-lg py-2 text-[10px] font-bold ${tab === 'payments' ? 'bg-amber-400 text-black' : 'text-gray-300'}`}><CreditCard className="mx-auto mb-1 h-4 w-4" /> Payments</button>
         <button type="button" onClick={() => setTab('settings')} className={`rounded-lg py-2 text-[10px] font-bold ${tab === 'settings' ? 'bg-amber-400 text-black' : 'text-gray-300'}`}><Languages className="mx-auto mb-1 h-4 w-4" /> Settings</button>
       </div>
+
+      {tab === 'addresses' && <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="text-xs font-bold text-white">Saved delivery addresses ({addresses.length})</h4>
+          <button type="button" onClick={() => { setAddressEditingId(null); setAddressDraft({ label: 'Home', recipientName: user.name, phone: user.phone || '', line1: '', line2: '', city: '', state: '', pincode: '', isDefault: addresses.length === 0 }); setAddressFormOpen((value) => !value); }} className="flex items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-2 text-[10px] font-bold text-black"><Plus className="h-3 w-3" /> Add address</button>
+        </div>
+        {addressFormOpen && <form onSubmit={saveAddress} className="grid grid-cols-2 gap-2 rounded-xl border border-amber-400/20 bg-black/20 p-3">
+          <select value={addressDraft.label} onChange={(event) => setAddressDraft((current) => ({ ...current, label: event.target.value }))} className="col-span-2 rounded-lg border border-white/15 bg-[#101827] p-2 text-xs text-white"><option>Home</option><option>Work</option><option>Other</option></select>
+          <input required maxLength={100} placeholder="Recipient name" value={addressDraft.recipientName} onChange={(event) => setAddressDraft((current) => ({ ...current, recipientName: event.target.value }))} className="rounded-lg border border-white/15 bg-black/30 p-2 text-xs text-white" />
+          <input required maxLength={24} placeholder="Phone" value={addressDraft.phone} onChange={(event) => setAddressDraft((current) => ({ ...current, phone: event.target.value }))} className="rounded-lg border border-white/15 bg-black/30 p-2 text-xs text-white" />
+          <input required maxLength={200} placeholder="Address line 1" value={addressDraft.line1} onChange={(event) => setAddressDraft((current) => ({ ...current, line1: event.target.value }))} className="col-span-2 rounded-lg border border-white/15 bg-black/30 p-2 text-xs text-white" />
+          <input maxLength={200} placeholder="Landmark / line 2" value={addressDraft.line2} onChange={(event) => setAddressDraft((current) => ({ ...current, line2: event.target.value }))} className="col-span-2 rounded-lg border border-white/15 bg-black/30 p-2 text-xs text-white" />
+          <input required maxLength={100} placeholder="City" value={addressDraft.city} onChange={(event) => setAddressDraft((current) => ({ ...current, city: event.target.value }))} className="rounded-lg border border-white/15 bg-black/30 p-2 text-xs text-white" />
+          <input required maxLength={100} placeholder="State" value={addressDraft.state} onChange={(event) => setAddressDraft((current) => ({ ...current, state: event.target.value }))} className="rounded-lg border border-white/15 bg-black/30 p-2 text-xs text-white" />
+          <input required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} placeholder="6-digit PIN" value={addressDraft.pincode} onChange={(event) => setAddressDraft((current) => ({ ...current, pincode: event.target.value.replace(/\D/g, '').slice(0, 6) }))} className="rounded-lg border border-white/15 bg-black/30 p-2 text-xs text-white" />
+          <label className="col-span-2 flex items-center gap-2 text-[11px] text-gray-300"><input type="checkbox" checked={addressDraft.isDefault} onChange={(event) => setAddressDraft((current) => ({ ...current, isDefault: event.target.checked }))} /> Set as default address</label>
+          <div className="col-span-2 flex gap-2"><button disabled={addressSaving} className="flex-1 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-black disabled:opacity-50">{addressSaving ? 'Saving…' : 'Save address'}</button><button type="button" onClick={() => { setAddressFormOpen(false); setAddressEditingId(null); }} className="rounded-lg border border-white/15 px-3 py-2 text-xs text-white">Cancel</button></div>
+        </form>}
+        {addresses.length ? addresses.map((address) => <article key={address.id} className="rounded-xl border border-white/10 bg-black/20 p-3">
+          <div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><strong className="text-xs text-white">{address.label}</strong>{address.isDefault && <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] text-emerald-200">Default</span>}</div><p className="mt-1 text-xs text-gray-300">{address.recipientName} · {address.phone}</p><p className="mt-1 text-[11px] leading-5 text-gray-400">{address.line1}{address.line2 ? `, ${address.line2}` : ''}, {address.city}, {address.state} - {address.pincode}</p></div><div className="flex shrink-0 gap-1"><button type="button" onClick={() => editAddress(address)} className="rounded-lg p-2 text-amber-200" aria-label="Edit address"><Pencil className="h-4 w-4" /></button><button type="button" onClick={() => void removeAddress(address.id)} className="rounded-lg p-2 text-rose-300" aria-label="Remove address"><Trash2 className="h-4 w-4" /></button></div></div>
+        </article>) : <p className="rounded-xl bg-black/20 p-4 text-center text-xs text-gray-400">No saved addresses yet. Add your delivery address once to use it again at checkout.</p>}
+      </div>}
 
       {tab === 'orders' && <div className="space-y-2">
         <div className="flex items-center justify-between">
