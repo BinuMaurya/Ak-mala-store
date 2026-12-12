@@ -194,11 +194,8 @@ export const Navbar: React.FC = () => {
           <div className="flex items-center gap-2 sm:gap-4">
             {/* Wishlist Button */}
             {isOfferActive(siteAssets) && <button
-              onClick={() => {
-                const el = document.getElementById('bestsellers-section');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}
-              title="Sacred Wishlist"
+              onClick={() => setIsAuthOpen(true)}
+              title="Open wishlist in your customer account"
               className="relative p-2.5 rounded-2xl bg-black/30 border border-[#D4AF37]/25 text-amber-200 hover:text-white hover:border-[#D4AF37] transition-all cursor-pointer"
             >
               <Heart className="w-5 h-5" />
