@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { CheckCircle2, ImagePlus, ShieldCheck, Star, X } from 'lucide-react';
+import { supabase } from '../../services/supabase';
+import { Camera, CheckCircle2, ImagePlus, ShieldCheck, Star, X } from 'lucide-react';
 
 export const ReviewModal: React.FC = () => {
   const {
@@ -17,8 +18,28 @@ export const ReviewModal: React.FC = () => {
   const [rating, setRating] = useState(5);
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
-  const [photo, setPhoto] = useState<File | null>(null);
+  const [photos, setPhotos] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [helpfulCounts, setHelpfulCounts] = useState<Record<string, number>>({});
+  const [votedReviews, setVotedReviews] = useState<string[]>([]);
+
+  const markHelpful = async (reviewId: string) => {
+    if (!supabase) { showNotification('Sign in to mark a review helpful.'); return; }
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) { showNotification('Please sign in to mark a review helpful.'); return; }
+      const response = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}/helpful`, {
+        method: 'POST', headers: { Authorization: `Bearer ${token}` }
+      });
+      const result = await response.json() as { helpfulCount?: number; error?: string };
+      if (!response.ok) throw new Error(result.error || 'Vote could not be saved.');
+      setHelpfulCounts((current) => ({ ...current, [reviewId]: result.helpfulCount || 0 }));
+      setVotedReviews((current) => [...current, reviewId]);
+    } catch (error) {
+      showNotification(error instanceof Error ? error.message : 'Vote could not be saved.');
+    }
+  };
 
   useEffect(() => {
     if (isReviewOpen) setProductId(reviewProductId || '');
@@ -66,7 +87,7 @@ export const ReviewModal: React.FC = () => {
     }
     setSubmitting(true);
     try {
-      const photoUrl = photo ? await uploadPhoto(photo, orderNumber, phone, productId) : undefined;
+      const photoUrls = await Promise.all(photos.map((file) => uploadPhoto(file, orderNumber, phone, productId)));
       const response = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -77,7 +98,8 @@ export const ReviewModal: React.FC = () => {
           rating,
           title,
           comment,
-          photoUrl
+          photoUrls,
+          photoUrl: photoUrls[0]
         })
       });
       const result = await response.json() as { pendingApproval?: boolean; error?: string };
@@ -89,7 +111,7 @@ export const ReviewModal: React.FC = () => {
       setPhone('');
       setTitle('');
       setComment('');
-      setPhoto(null);
+      setPhotos([]);
       setIsReviewOpen(false);
     } catch (error) {
       showNotification(error instanceof Error ? error.message : 'Your review could not be submitted.');
@@ -136,9 +158,14 @@ export const ReviewModal: React.FC = () => {
                 ))}
               </div>
               <p className="text-xs text-gray-300 mt-2 whitespace-pre-wrap">{review.comment}</p>
-              {review.photoUrl && (
-                <img src={review.photoUrl} alt={`Photo shared by ${review.author}`} className="mt-2 max-h-40 rounded-xl object-cover" />
-              )}
+              {(review.photoUrls?.length ? review.photoUrls : review.photoUrl ? [review.photoUrl] : []).map((photoUrl, index) => (
+                <img key={photoUrl} src={photoUrl} alt={`Customer review photo ${index + 1}`} className="mt-2 mr-2 inline-block max-h-40 rounded-xl object-cover" />
+              ))}
+              <div className="mt-3 flex items-center justify-end">
+                <button type="button" disabled={votedReviews.includes(review.id)} onClick={() => void markHelpful(review.id)} className="rounded-lg border border-white/10 px-3 py-1.5 text-[10px] font-semibold text-amber-200 disabled:opacity-50">
+                  {votedReviews.includes(review.id) ? 'Marked helpful' : 'Helpful'} · {helpfulCounts[review.id] || 0}
+                </button>
+              </div>
             </article>
           ))}
         </div>
@@ -211,26 +238,41 @@ export const ReviewModal: React.FC = () => {
               className="mt-1 w-full p-2.5 rounded-xl bg-black/50 border border-white/20 text-white"
             />
           </label>
-          <label className="flex items-center gap-2 text-gray-300 font-semibold cursor-pointer">
-            <ImagePlus className="w-4 h-4 text-amber-300" />
-            Add a customer photo (optional, max 5 MB)
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(event) => {
-                const file = event.target.files?.[0] || null;
-                if (file && file.size > 5 * 1024 * 1024) {
-                  showNotification('Review photos must be smaller than 5 MB.');
+          <div className="space-y-2">
+            <p className="text-gray-300 font-bold">Customer photos (optional · up to 5 photos, 5 MB each)</p>
+            <div className="flex flex-wrap gap-2">
+              <label className="inline-flex items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-amber-200 cursor-pointer">
+                <Camera className="w-4 h-4" /> Take photo
+                <input type="file" accept="image/*" capture="environment" onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+                    showNotification('Choose an image smaller than 5 MB.');
+                    event.target.value = '';
+                    return;
+                  }
+                  setPhotos((current) => current.length >= 5 ? current : [...current, file]);
                   event.target.value = '';
-                  setPhoto(null);
-                  return;
-                }
-                setPhoto(file);
-              }}
-              className="sr-only"
-            />
-            {photo && <span className="text-amber-200 font-normal">{photo.name}</span>}
-          </label>
+                }} className="sr-only" />
+              </label>
+              <label className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-3 py-2 text-gray-200 cursor-pointer">
+                <ImagePlus className="w-4 h-4" /> Choose from gallery
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => {
+                  const selected = Array.from(event.target.files || []);
+                  const valid = selected.filter((file) => file.type.startsWith('image/') && file.size <= 5 * 1024 * 1024);
+                  if (valid.length !== selected.length) showNotification('Some photos were skipped. Each photo must be an image under 5 MB.');
+                  setPhotos((current) => [...current, ...valid].slice(0, 5));
+                  event.target.value = '';
+                }} className="sr-only" />
+              </label>
+            </div>
+            {photos.length > 0 && <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              {photos.map((file, index) => <div key={file.name + file.lastModified + index} className="relative">
+                <img src={URL.createObjectURL(file)} alt="Review photo preview" className="h-20 w-full rounded-lg object-cover" />
+                <button type="button" onClick={() => setPhotos((current) => current.filter((_, i) => i !== index))} aria-label="Remove photo" className="absolute -right-1 -top-1 rounded-full bg-red-600 p-1 text-white"><X className="h-3 w-3" /></button>
+              </div>)}
+            </div>}
+          </div>
           <button
             type="submit"
             disabled={submitting}

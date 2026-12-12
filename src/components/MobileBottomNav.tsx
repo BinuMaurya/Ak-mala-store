@@ -48,10 +48,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenOrders }
 
         {/* 3. Wishlist */}
         <button
-          onClick={() => {
-            const el = document.getElementById('bestsellers-section');
-            if (el) el.scrollIntoView({ behavior: 'smooth' });
-          }}
+          onClick={() => setIsAuthOpen(true)}
           className="relative flex flex-col items-center gap-1 p-1 text-gray-400 hover:text-white cursor-pointer transition-colors"
         >
           <Heart className="w-5 h-5" />

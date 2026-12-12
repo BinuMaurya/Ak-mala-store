@@ -20,7 +20,7 @@ export const CategoryExplorer: React.FC = () => {
       id: 'rose',
       name: 'Red Rose Malas',
       hindiName: 'लाल गुलाब माला',
-      image: 'https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=400&auto=format&fit=crop&q=80',
+      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0017.jpg',
       flowerType: 'Dutch Roses',
       tag: 'Royal'
     },
@@ -28,7 +28,7 @@ export const CategoryExplorer: React.FC = () => {
       id: 'mogra',
       name: 'White Mogra Malas',
       hindiName: 'श्वेत मोगरा माला',
-      image: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=400&auto=format&fit=crop&q=80',
+      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0018.jpg',
       flowerType: 'Madurai Jasmine',
       tag: 'Aromatic'
     },
@@ -36,7 +36,7 @@ export const CategoryExplorer: React.FC = () => {
       id: 'marigold',
       name: 'Yellow Genda Malas',
       hindiName: 'पीली गेंदा माला',
-      image: 'https://images.unsplash.com/photo-1508615039623-a25605d2b022?w=400&auto=format&fit=crop&q=80',
+      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0019.jpg',
       flowerType: 'Kesariya & Yellow',
       tag: 'Auspicious'
     },
@@ -44,7 +44,7 @@ export const CategoryExplorer: React.FC = () => {
       id: 'orchid',
       name: 'Mixed Orchid Malas',
       hindiName: 'शाही आर्किड माला',
-      image: 'https://images.unsplash.com/photo-1526047932273-341f2a7631f9?w=400&auto=format&fit=crop&q=80',
+      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0020.jpg',
       flowerType: 'Thai Orchids',
       tag: 'Exotic'
     },
@@ -52,7 +52,7 @@ export const CategoryExplorer: React.FC = () => {
       id: 'tulsi',
       name: 'Sacred Tulsi Malas',
       hindiName: 'पवित्र तुलसी माला',
-      image: 'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?w=400&auto=format&fit=crop&q=80',
+      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0025.jpg',
       flowerType: 'Vrindavan Tulsi',
       tag: 'Divine'
     },
@@ -60,7 +60,7 @@ export const CategoryExplorer: React.FC = () => {
       id: 'temple',
       name: 'Grand Temple Har (36")',
       hindiName: 'भव्य मंदिर हार',
-      image: 'https://images.unsplash.com/photo-1582794543139-8ac9cb0f7b11?w=400&auto=format&fit=crop&q=80',
+      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876555/IMG-20261209-WA0027.jpg',
       flowerType: 'Multi-tiered',
       tag: '36 Inch'
     },
@@ -68,7 +68,7 @@ export const CategoryExplorer: React.FC = () => {
       id: 'wedding',
       name: 'Varmala Wedding Pairs',
       hindiName: 'शाही वरमाला जोड़ा',
-      image: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=400&auto=format&fit=crop&q=80',
+      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876554/IMG-20261209-WA0024.jpg',
       flowerType: 'Couple Sets',
       tag: 'Wedding'
     },
@@ -76,7 +76,7 @@ export const CategoryExplorer: React.FC = () => {
       id: 'festive',
       name: 'Ganpati Special Har',
       hindiName: 'गणपति बाप्पा विशेष',
-      image: 'https://images.unsplash.com/photo-1602615509930-4e365022839b?w=400&auto=format&fit=crop&q=80',
+      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876553/IMG-20261209-WA0026.jpg',
       flowerType: 'Durva & Lotus',
       tag: 'Festive'
     },
@@ -89,7 +89,7 @@ export const CategoryExplorer: React.FC = () => {
   };
 
   return (
-    <section className="py-12 border-y border-[#D4AF37]/15 bg-[#050811]/60">
+    <section className="ak-category-section py-14 border-y border-[#D4AF37]/15 bg-[#050811]/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
@@ -121,7 +121,7 @@ export const CategoryExplorer: React.FC = () => {
         </div>
 
         {/* Circular Thumbnails Row with Hover Effects */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4 sm:gap-6">
+        <div className="ak-category-grid grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4 sm:gap-6">
           {categories.map((cat) => {
             const isSelected = selectedCategory === cat.id;
             return (

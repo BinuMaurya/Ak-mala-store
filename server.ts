@@ -2,6 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import express, { type Request, type Response } from 'express';
+import { createClient } from '@supabase/supabase-js';
 import { GoogleGenAI } from '@google/genai';
 import { products } from './src/data/products.js';
 import type { StoreContent } from './src/types/index.js';
@@ -9,9 +10,8 @@ import type { StoreContent } from './src/types/index.js';
 const app = express();
 const port = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
-const ADMIN_ACCESS_CODE = String(process.env.ADMIN_ACCESS_CODE || '').trim();
-const freeDeliveryThreshold = 999;
-const deliveryFee = 99;
+const freeDeliveryThreshold = 200;
+const deliveryFee = 60;
 const festivalCouponCode = 'FEST15';
 const festivalDiscountPercent = 15;
 const maxCartItems = 50;
@@ -103,6 +103,7 @@ interface StoredReview {
   title: string;
   comment: string;
   photo_url: string | null;
+  photo_urls?: string[] | null;
   verified_purchase: boolean;
   status: 'pending' | 'approved' | 'rejected';
   created_at: string;
@@ -144,6 +145,65 @@ app.get('/api/plugins/status', (_request: Request, response: Response) => {
   });
 });
 
+// ==================== STORE ASSISTANT ====================
+app.post('/api/assistant/chat', async (request: Request, response: Response) => {
+  response.setHeader('Cache-Control', 'no-store');
+  const messages = request.body?.messages;
+  if (!Array.isArray(messages) || messages.length === 0 || messages.length > 10) {
+    response.status(400).json({ error: 'Please send a valid chat message.' });
+    return;
+  }
+  const safeMessages: Array<{ role: 'user' | 'assistant'; text: string }> = [];
+  for (const message of messages) {
+    if (
+      !message ||
+      (message.role !== 'user' && message.role !== 'assistant') ||
+      typeof message.text !== 'string' ||
+      !message.text.trim() ||
+      message.text.length > 1000
+    ) {
+      response.status(400).json({ error: 'Invalid chat message.' });
+      return;
+    }
+    safeMessages.push({ role: message.role, text: message.text.trim() });
+  }
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    response.status(503).json({ error: 'Store assistant is not configured on this deployment.' });
+    return;
+  }
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const result = await ai.models.generateContent({
+      model: 'gemini-flash-latest',
+      contents: safeMessages.map((message) => ({
+        role: message.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: message.text }]
+      })),
+      config: {
+        systemInstruction: [
+          "You are AK MALA Store's helpful shopping assistant.",
+          'Reply in simple Hindi or Hinglish, matching the customer language.',
+          'Help with mala selection, colors, designs, product descriptions, store offers, delivery, and order questions.',
+          'Only make claims supported by information in the conversation. Never invent product materials, stock, discounts, delivery dates, reviews, or guarantees.',
+          'If you do not know something, say so and direct the customer to store support.',
+          'Never ask for payment credentials, passwords, or OTPs.'
+        ].join(' ')
+      }
+    });
+    const reply = result.text?.trim();
+    if (!reply) {
+      response.status(502).json({ error: 'Assistant returned an empty reply. Please try again.' });
+      return;
+    }
+    response.status(200).json({ reply });
+  } catch {
+    response.status(502).json({
+      error: 'Gemini service did not return a response. Please check the API configuration and try again.'
+    });
+  }
+});
+
 // ==================== SUPABASE HELPERS ====================
 function getSupabaseCredentials() {
   const url = process.env.SUPABASE_URL;
@@ -172,9 +232,13 @@ async function supabaseRequest<T>(
         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...(prefer ? { Prefer: prefer } : {})
       },
-      ...(body ? { body: JSON.stringify(body) } : {})
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(10000)
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      throw new GatewayError('Database is taking too long to respond. Please try again in a moment.');
+    }
     throw new GatewayError('Could not reach the database. Please try again.');
   }
 
@@ -195,26 +259,39 @@ async function supabaseRequest<T>(
 // ==================== ADMIN AUTH ====================
 async function requireAdmin(request: Request): Promise<void> {
   const authorization = request.headers.authorization;
-  const providedCode = authorization?.startsWith('Bearer ')
-    ? authorization.slice('Bearer '.length).trim()
-    : '';
-  if (ADMIN_ACCESS_CODE && providedCode === ADMIN_ACCESS_CODE) return;
-
   if (!authorization?.startsWith('Bearer ')) {
-    throw new Error('Please sign in with the authorized owner account.');
+    throw new Error('Please sign in with the authorized owner account and complete authenticator verification.');
   }
+
+  const accessToken = authorization.slice('Bearer '.length).trim();
+  if (!accessToken || accessToken.length > 8192) {
+    throw new Error('Your owner session is invalid. Please sign in again.');
+  }
+
   const { url, anonKey } = getSupabaseCredentials();
+  const authClient = createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+  });
+
+  // Supabase validates this JWT and resolves its current assurance level.
+  // Never trust an unverified JWT payload or a browser-supplied AAL value.
+  const { data: assurance, error: assuranceError } =
+    await authClient.auth.mfa.getAuthenticatorAssuranceLevel(accessToken);
+  if (assuranceError || !assurance || assurance.currentLevel !== 'aal2') {
+    throw new Error('Authenticator App verification is required before opening the owner dashboard.');
+  }
+
   const adminEmails = (process.env.ADMIN_EMAILS || '')
     .split(',')
-    .map((e) => e.trim().toLowerCase())
+    .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
-
   if (adminEmails.length === 0) {
     throw new Error('Owner access is not configured.');
   }
 
   const response = await fetch(`${url}/auth/v1/user`, {
-    headers: { apikey: anonKey, Authorization: authorization }
+    headers: { apikey: anonKey, Authorization: authorization },
+    signal: AbortSignal.timeout(10000)
   });
   if (!response.ok) throw new Error('Your owner sign-in has expired. Please sign in again.');
   const authenticatedUser = (await response.json()) as { email?: string };
@@ -231,9 +308,18 @@ async function getCustomerUserId(request: Request, optional = false): Promise<st
     throw new CustomerAuthError('Sign in to access your customer account.');
   }
   const { url, anonKey } = getSupabaseCredentials();
-  const response = await fetch(`${url}/auth/v1/user`, {
-    headers: { apikey: anonKey, Authorization: authorization }
-  });
+  let response: globalThis.Response;
+  try {
+    response = await fetch(`${url}/auth/v1/user`, {
+      headers: { apikey: anonKey, Authorization: authorization },
+      signal: AbortSignal.timeout(10000)
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      throw new GatewayError('Customer account verification timed out. Please try COD again.');
+    }
+    throw new GatewayError('Could not verify the customer account. Please try again.');
+  }
   if (!response.ok) throw new CustomerAuthError('Your customer sign-in has expired. Please sign in again.');
   const authenticatedUser = (await response.json()) as { id?: string };
   if (!authenticatedUser.id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(authenticatedUser.id)) {
@@ -379,9 +465,7 @@ async function getOfferConfig(): Promise<OfferConfig> {
       : 0,
     startDate: typeof assets?.offerStartDate === 'string' ? assets.offerStartDate : '',
     endDate: typeof assets?.offerEndDate === 'string' ? assets.offerEndDate : '',
-    freeDeliveryThreshold: typeof configuredDeliveryMinimum === 'number' && Number.isSafeInteger(configuredDeliveryMinimum) && configuredDeliveryMinimum >= 0
-      ? configuredDeliveryMinimum
-      : freeDeliveryThreshold
+    freeDeliveryThreshold
   };
 }
 
@@ -670,7 +754,8 @@ function presentReview(review: StoredReview) {
     rating: review.rating,
     title: review.title,
     comment: review.comment,
-    photoUrl: review.photo_url || undefined,
+    photoUrl: review.photo_url || review.photo_urls?.[0] || undefined,
+    photoUrls: review.photo_urls?.length ? review.photo_urls : review.photo_url ? [review.photo_url] : [],
     verifiedDevotee: review.verified_purchase,
     status: review.status,
     date: review.created_at
@@ -680,17 +765,19 @@ function presentReview(review: StoredReview) {
 async function verifyReviewPurchase(orderNumber: string, phone: string, productId: string) {
   const orders = await supabaseRequest<Array<Pick<
     StoredOrder,
-    'id' | 'order_number' | 'phone' | 'email' | 'customer_name' | 'shipping_address' | 'items' | 'payment_method' | 'payment_status'
+    'id' | 'order_number' | 'phone' | 'email' | 'customer_name' | 'shipping_address' | 'items' | 'payment_method' | 'payment_status' | 'order_status'
   >>>(
-    `orders?order_number=eq.${encodeURIComponent(orderNumber)}&select=id,order_number,phone,email,customer_name,shipping_address,items,payment_method,payment_status&limit=1`,
+    `orders?order_number=eq.${encodeURIComponent(orderNumber)}&select=id,order_number,phone,email,customer_name,shipping_address,items,payment_method,payment_status,order_status&limit=1`,
     'GET'
   );
   const order = orders[0];
   if (!order || order.phone.replace(/\D/g, '') !== phone) {
     throw new ReviewVerificationError('Order number and phone do not match a purchase.');
   }
-  if (order.payment_status !== 'paid' && order.payment_method !== 'cod') {
-    throw new ReviewVerificationError('Only confirmed purchases can be reviewed.');
+  const orderStatus = String(order.order_status || '').trim().toLowerCase();
+  const isDeliveredCod = order.payment_method === 'cod' && ['delivered', 'completed'].includes(orderStatus);
+  if (order.payment_status !== 'paid' && !isDeliveredCod) {
+    throw new ReviewVerificationError('A review can be submitted after prepaid payment is confirmed or a COD order is delivered.');
   }
   if (!order.items.some((item) => item.productId === productId)) {
     throw new ReviewVerificationError('This product is not on the verified order.');
@@ -704,7 +791,7 @@ app.get('/api/reviews', async (request: Request, response: Response) => {
     const filter = productId ? `&product_id=eq.${encodeURIComponent(productId)}` : '';
     const [rows, summaries] = await Promise.all([
       supabaseRequest<StoredReview[]>(
-        `product_reviews?status=eq.approved${filter}&select=id,product_id,author,city,rating,title,comment,photo_url,verified_purchase,status,created_at&order=created_at.desc&limit=100`,
+        `product_reviews?status=eq.approved${filter}&select=id,product_id,author,city,rating,title,comment,photo_url,photo_urls,verified_purchase,status,created_at&order=created_at.desc&limit=100`,
         'GET'
       ),
       supabaseRequest<StoredReviewSummary[]>('product_review_summaries?select=product_id,average_rating,review_count', 'GET')
@@ -796,6 +883,7 @@ app.post('/api/reviews', async (request: Request, response: Response) => {
     const title = typeof body.title === 'string' ? body.title.trim() : '';
     const comment = typeof body.comment === 'string' ? body.comment.trim() : '';
     const photoUrl = typeof body.photoUrl === 'string' ? body.photoUrl.trim() : '';
+    const photoUrls = Array.isArray(body.photoUrls) ? body.photoUrls.filter((value): value is string => typeof value === 'string').map((value) => value.trim()) : (photoUrl ? [photoUrl] : []);
     if (
       !/^AKM-[A-Z0-9]{5,12}$/.test(orderNumber) ||
       phone.length < 10 ||
@@ -809,7 +897,8 @@ app.post('/api/reviews', async (request: Request, response: Response) => {
       !title ||
       title.length > 120 ||
       !comment ||
-      comment.length > 2000
+      comment.length > 2000 ||
+      photoUrls.length > 5
     ) {
       response.status(400).json({ error: 'Enter valid order details and a rating, title, and review.' });
       return;
@@ -818,7 +907,7 @@ app.post('/api/reviews', async (request: Request, response: Response) => {
     const order = await verifyReviewPurchase(orderNumber, phone, productId);
 
     const { url } = getSupabaseCredentials();
-    if (photoUrl && !photoUrl.startsWith(`${url.replace(/\/$/, '')}/storage/v1/object/public/ak-mala-media/reviews/`)) {
+    if (photoUrls.some((value) => !value.startsWith(`${url.replace(/\/$/, '')}/storage/v1/object/public/ak-mala-media/reviews/`))) {
       response.status(400).json({ error: 'Use a photo uploaded with this review.' });
       return;
     }
@@ -842,7 +931,8 @@ app.post('/api/reviews', async (request: Request, response: Response) => {
         rating,
         title,
         comment,
-        photo_url: photoUrl || null,
+        photo_url: photoUrls[0] || null,
+        photo_urls: photoUrls,
         verified_purchase: true,
         status: 'pending'
       }],
@@ -860,7 +950,7 @@ app.get('/api/admin/reviews', async (request: Request, response: Response) => {
     await requireAdmin(request);
     const status = request.query.status === 'pending' ? '&status=eq.pending' : '';
     const rows = await supabaseRequest<StoredReview[]>(
-      `product_reviews?select=id,product_id,author,city,rating,title,comment,photo_url,verified_purchase,status,created_at&order=created_at.desc&limit=200${status}`,
+      `product_reviews?select=id,product_id,author,city,rating,title,comment,photo_url,photo_urls,verified_purchase,status,created_at&order=created_at.desc&limit=200${status}`,
       'GET'
     );
     response.json({ reviews: rows.map(presentReview) });
@@ -879,7 +969,7 @@ app.patch('/api/admin/reviews/:id', async (request: Request, response: Response)
       return;
     }
     const [review] = await supabaseRequest<StoredReview[]>(
-      `product_reviews?id=eq.${encodeURIComponent(id)}&select=id,product_id,author,city,rating,title,comment,photo_url,verified_purchase,status,created_at`,
+      `product_reviews?id=eq.${encodeURIComponent(id)}&select=id,product_id,author,city,rating,title,comment,photo_url,photo_urls,verified_purchase,status,created_at`,
       'PATCH',
       { status },
       'return=representation'
@@ -935,31 +1025,282 @@ app.post('/api/admin/media/upload-url', async (request: Request, response: Respo
 });
 
 // ==================== PAYMENTS & ORDERS ====================
+
+// ==================== CUSTOMER PROFILE, WISHLIST & ACTIVITY ====================
+const customerUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+app.post('/api/customer/avatar-upload-url', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to upload a profile photo.');
+    const body = getRequestBody(request);
+    const extensionByType: Record<string, string> = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
+    if (typeof body.contentType !== 'string' || !extensionByType[body.contentType] ||
+      typeof body.size !== 'number' || body.size < 1 || body.size > 5 * 1024 * 1024) {
+      response.status(400).json({ error: 'Choose a JPG, PNG or WebP photo under 5 MB.' });
+      return;
+    }
+    const { url, serviceRoleKey } = getSupabaseCredentials();
+    const objectPath = `customer-avatars/${userId}/${crypto.randomUUID()}${extensionByType[body.contentType]}`;
+    const storageResponse = await fetch(`${url}/storage/v1/object/upload/sign/ak-mala-media/${objectPath}`, {
+      method: 'POST',
+      headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ upsert: false })
+    });
+    const storageResult = await storageResponse.json() as { url?: string; signedUrl?: string };
+    if (!storageResponse.ok || !(storageResult.url || storageResult.signedUrl)) {
+      response.status(502).json({ error: 'Profile photo storage could not prepare the upload.' });
+      return;
+    }
+    const signedPath = storageResult.url || storageResult.signedUrl!;
+    const uploadUrl = signedPath.startsWith('http') ? signedPath : `${url}/storage/v1${signedPath.startsWith('/') ? signedPath : `/${signedPath}`}`;
+    response.json({ uploadUrl, publicUrl: `${url}/storage/v1/object/public/ak-mala-media/${objectPath}` });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Profile photo upload could not be prepared.' });
+  }
+});
+
+app.get('/api/customer/profile', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to access your profile.');
+    const rows = await supabaseRequest<Array<{ user_id: string; full_name: string; phone: string; avatar_url: string | null; city: string; state: string; preferred_language: string }>>(
+      `customer_profiles?user_id=eq.${encodeURIComponent(userId)}&select=user_id,full_name,phone,avatar_url,city,state,preferred_language&limit=1`, 'GET'
+    );
+    response.json({ profile: rows[0] || null });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Profile could not be loaded.' });
+  }
+});
+
+app.put('/api/customer/profile', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to update your profile.');
+    const body = getRequestBody(request);
+    const text = (value: unknown, max: number) => typeof value === 'string' ? value.trim().slice(0, max) : '';
+    const fullName = text(body.fullName, 100);
+    const phone = text(body.phone, 24);
+    const city = text(body.city, 100);
+    const state = text(body.state, 100);
+    const avatarUrlProvided = Object.prototype.hasOwnProperty.call(body, 'avatarUrl');
+    const avatarUrl = text(body.avatarUrl, 500);
+    const language = body.preferredLanguage;
+    if (!fullName || (phone && phone.replace(/\D/g, '').length < 10) ||
+      (language !== undefined && !['en', 'hi', 'mr', 'gu'].includes(String(language))) ||
+      (avatarUrlProvided && avatarUrl && !/^https:\/\//i.test(avatarUrl))) {
+      response.status(400).json({ error: 'Enter valid profile details.' });
+      return;
+    }
+    // Profile edits such as name/language must not erase an existing avatar.
+    const existingProfiles = avatarUrlProvided ? [] : await supabaseRequest<Array<{ avatar_url: string | null; preferred_language: string | null }>>(
+      `customer_profiles?user_id=eq.${encodeURIComponent(userId)}&select=avatar_url,preferred_language&limit=1`,
+      'GET'
+    );
+    const savedAvatarUrl = avatarUrlProvided
+      ? (avatarUrl || null)
+      : (existingProfiles[0]?.avatar_url || null);
+    const savedLanguage = language !== undefined
+      ? language
+      : (existingProfiles[0]?.preferred_language || 'en');
+    const rows = await supabaseRequest<Array<Record<string, unknown>>>(
+      'customer_profiles?on_conflict=user_id',
+      'POST',
+      [{
+        user_id: userId, full_name: fullName, phone, city, state,
+        avatar_url: savedAvatarUrl,
+        preferred_language: savedLanguage,
+        updated_at: new Date().toISOString()
+      }],
+      'resolution=merge-duplicates,return=representation'
+    );
+    response.json({ profile: rows[0] || null, saved: true });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Profile could not be saved.' });
+  }
+});
+
+app.get('/api/customer/wishlist', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to access your wishlist.');
+    const rows = await supabaseRequest<Array<{ product_id: string; created_at: string }>>(
+      `customer_wishlist?user_id=eq.${encodeURIComponent(userId)}&select=product_id,created_at&order=created_at.desc`, 'GET'
+    );
+    response.json({ items: rows });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Wishlist could not be loaded.' });
+  }
+});
+
+app.put('/api/customer/wishlist', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to update your wishlist.');
+    const body = getRequestBody(request);
+    const productId = typeof body.productId === 'string' ? body.productId.trim() : '';
+    const action = body.action;
+    if (!productId || productId.length > 120 || !['add', 'remove'].includes(String(action))) {
+      response.status(400).json({ error: 'Invalid wishlist change.' });
+      return;
+    }
+    if (action === 'add') {
+      await supabaseRequest('customer_wishlist?on_conflict=user_id,product_id', 'POST',
+        [{ user_id: userId, product_id: productId }],
+        'resolution=ignore-duplicates,return=minimal');
+    } else {
+      await supabaseRequest(
+        `customer_wishlist?user_id=eq.${encodeURIComponent(userId)}&product_id=eq.${encodeURIComponent(productId)}`,
+        'DELETE'
+      );
+    }
+    response.json({ saved: true });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Wishlist could not be updated.' });
+  }
+});
+
+app.get('/api/customer/shared-products', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to view shared products.');
+    const items = await supabaseRequest<Array<{ product_id: string; shared_at: string }>>(
+      `customer_shared_products?user_id=eq.${encodeURIComponent(userId)}&select=product_id,shared_at&order=shared_at.desc&limit=50`, 'GET'
+    );
+    response.json({ items });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Shared products could not be loaded.' });
+  }
+});
+
+app.post('/api/customer/shared-products', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to save shared activity.');
+    const body = getRequestBody(request);
+    const productId = typeof body.productId === 'string' ? body.productId.trim() : '';
+    if (!productId || productId.length > 120) {
+      response.status(400).json({ error: 'Invalid product.' });
+      return;
+    }
+    await supabaseRequest('customer_shared_products?on_conflict=user_id,product_id', 'POST',
+      [{ user_id: userId, product_id: productId, shared_at: new Date().toISOString() }],
+      'resolution=merge-duplicates,return=minimal');
+    response.status(204).end();
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Share activity could not be saved.' });
+  }
+});
+
+app.post('/api/customer/account-deletion-request', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to request account deletion.');
+    const existing = await supabaseRequest<Array<{ id: string }>>(
+      `customer_account_deletion_requests?user_id=eq.${encodeURIComponent(userId)}&status=in.(pending,reviewing)&select=id&limit=1`, 'GET'
+    );
+    if (existing.length) {
+      response.json({ requested: true, alreadyPending: true });
+      return;
+    }
+    await supabaseRequest('customer_account_deletion_requests', 'POST',
+      [{ user_id: userId, status: 'pending' }], 'return=minimal');
+    response.status(201).json({ requested: true });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Deletion request could not be submitted.' });
+  }
+});
+
+app.get('/api/customer/activity', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to access your activity.');
+    const rows = await supabaseRequest<Array<{ product_id: string; last_viewed_at: string }>>(
+      `customer_product_activity?user_id=eq.${encodeURIComponent(userId)}&select=product_id,last_viewed_at&order=last_viewed_at.desc&limit=30`, 'GET'
+    );
+    response.json({ items: rows });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Activity could not be loaded.' });
+  }
+});
+
+app.post('/api/customer/activity', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to save activity.');
+    const body = getRequestBody(request);
+    const productId = typeof body.productId === 'string' ? body.productId.trim() : '';
+    if (!productId || productId.length > 120) {
+      response.status(400).json({ error: 'Invalid product.' });
+      return;
+    }
+    await supabaseRequest('customer_product_activity?on_conflict=user_id,product_id', 'POST',
+      [{ user_id: userId, product_id: productId, last_viewed_at: new Date().toISOString() }],
+      'resolution=merge-duplicates,return=minimal');
+    response.status(204).end();
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Activity could not be saved.' });
+  }
+});
+
+app.post('/api/reviews/:id/helpful', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to mark a review helpful.');
+    const reviewId = request.params.id;
+    if (!customerUuidPattern.test(reviewId)) {
+      response.status(400).json({ error: 'Invalid review.' });
+      return;
+    }
+    const reviews = await supabaseRequest<Array<{ id: string }>>(
+      `product_reviews?id=eq.${encodeURIComponent(reviewId)}&status=eq.approved&select=id&limit=1`, 'GET'
+    );
+    if (!reviews.length) {
+      response.status(404).json({ error: 'Approved review not found.' });
+      return;
+    }
+    const prior = await supabaseRequest<Array<{ review_id: string }>>(
+      `product_review_helpful_votes?review_id=eq.${encodeURIComponent(reviewId)}&user_id=eq.${encodeURIComponent(userId)}&select=review_id&limit=1`, 'GET'
+    );
+    if (prior.length) {
+      response.status(409).json({ error: 'You have already marked this review helpful.' });
+      return;
+    }
+    await supabaseRequest('product_review_helpful_votes', 'POST',
+      [{ review_id: reviewId, user_id: userId }], 'return=minimal');
+    const votes = await supabaseRequest<Array<{ review_id: string }>>(
+      `product_review_helpful_votes?review_id=eq.${encodeURIComponent(reviewId)}&select=review_id`, 'GET'
+    );
+    response.json({ helpfulCount: votes.length, helpful: true });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Vote could not be saved.' });
+  }
+});
+
 app.get('/api/customer/account', async (request: Request, response: Response) => {
   try {
     const userId = await getCustomerUserId(request);
     if (!userId) throw new CustomerAuthError('Sign in to access your customer account.');
     const encodedUserId = encodeURIComponent(userId);
-    const [addresses, orders] = await Promise.all([
+    const [addresses, orders, profiles, wishlist, activity] = await Promise.all([
       supabaseRequest<Array<{
-        id: string;
-        label: string;
-        recipient_name: string;
-        phone: string;
-        line1: string;
-        line2: string | null;
-        city: string;
-        state: string;
-        pincode: string;
-        is_default: boolean;
+        id: string; label: string; recipient_name: string; phone: string; line1: string;
+        line2: string | null; city: string; state: string; pincode: string; is_default: boolean;
       }>>(
-        `customer_addresses?user_id=eq.${encodedUserId}&select=id,label,recipient_name,phone,line1,line2,city,state,pincode,is_default&order=is_default.desc,created_at.desc`,
-        'GET'
+        `customer_addresses?user_id=eq.${encodedUserId}&select=id,label,recipient_name,phone,line1,line2,city,state,pincode,is_default&order=is_default.desc,created_at.desc`, 'GET'
       ),
       supabaseRequest<StoredOrder[]>(
-        `orders?customer_user_id=eq.${encodedUserId}&select=id,order_number,customer_name,phone,created_at,items,subtotal,discount,delivery_charge,total,payment_method,payment_status,order_status,shipping_address&order=created_at.desc&limit=100`,
-        'GET'
-      )
+        `orders?customer_user_id=eq.${encodedUserId}&select=id,order_number,customer_name,phone,created_at,items,subtotal,discount,delivery_charge,total,payment_method,payment_status,order_status,shipping_address&order=created_at.desc&limit=100`, 'GET'
+      ),
+      supabaseRequest<Array<{ user_id: string; full_name: string; phone: string; avatar_url: string | null; city: string; state: string; preferred_language: string }>>(
+        `customer_profiles?user_id=eq.${encodedUserId}&select=user_id,full_name,phone,avatar_url,city,state,preferred_language&limit=1`, 'GET'
+      ).catch(() => []),
+      supabaseRequest<Array<{ product_id: string; created_at: string }>>(
+        `customer_wishlist?user_id=eq.${encodedUserId}&select=product_id,created_at&order=created_at.desc`, 'GET'
+      ).catch(() => []),
+      supabaseRequest<Array<{ product_id: string; last_viewed_at: string }>>(
+        `customer_product_activity?user_id=eq.${encodedUserId}&select=product_id,last_viewed_at&order=last_viewed_at.desc&limit=30`, 'GET'
+      ).catch(() => [])
     ]);
 
     response.json({
@@ -976,20 +1317,18 @@ app.get('/api/customer/account', async (request: Request, response: Response) =>
         isDefault: address.is_default
       })),
       orders: orders.map((order) => ({
-        id: order.id,
-        orderNumber: order.order_number,
-        customerName: order.customer_name,
-        createdAt: order.created_at,
-        items: order.items,
-        subtotal: order.subtotal,
-        discount: order.discount,
-        deliveryCharge: order.delivery_charge,
-        total: order.total,
-        paymentMethod: order.payment_method,
-        paymentStatus: order.payment_status,
-        orderStatus: order.order_status,
-        phone: order.phone,
-        address: order.shipping_address
+        id: order.id, orderNumber: order.order_number, customerName: order.customer_name,
+        createdAt: order.created_at, items: order.items, subtotal: order.subtotal,
+        discount: order.discount, deliveryCharge: order.delivery_charge, total: order.total,
+        paymentMethod: order.payment_method, paymentStatus: order.payment_status,
+        orderStatus: order.order_status, phone: order.phone, address: order.shipping_address
+      })),
+      profile: profiles[0] || null,
+      wishlist: wishlist.map((item) => ({ productId: item.product_id, createdAt: item.created_at })),
+      recentActivity: activity.map((item) => ({ productId: item.product_id, lastViewedAt: item.last_viewed_at })),
+      paymentHistory: orders.map((order) => ({
+        orderNumber: order.order_number, amount: order.total, method: order.payment_method,
+        status: order.payment_status, refundStatus: null, createdAt: order.created_at
       }))
     });
   } catch (error) {
@@ -1117,7 +1456,7 @@ app.post('/api/payments/create-order', async (request: Request, response: Respon
     if (!['upi', 'card', 'netbanking', 'wallet'].includes(paymentMethod as string)) {
       throw new Error('Choose a supported payment method.');
     }
-    const customerUserId = await getCustomerUserId(request, true);
+    const customerUserId = await getCustomerUserId(request);
     const orderFields = await createStoredOrderFields(cartLines, customer, body.couponCode, visitorId, customerUserId);
     const order = await razorpayRequest<RazorpayOrder>('/orders', 'POST', {
       amount: orderFields.total * 100,
@@ -1154,12 +1493,14 @@ app.post('/api/payments/create-order', async (request: Request, response: Respon
     });
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Unable to start payment.';
-    response.status(400).json({ error: msg });
+    const status = error instanceof CustomerAuthError ? 401 : error instanceof GatewayError ? 502 : msg.includes('not configured') ? 503 : 400;
+    response.status(status).json({ error: status >= 500 ? 'Payment service is temporarily unavailable. Please try again later.' : msg });
   }
 });
 
 app.post('/api/payments/verify', async (request: Request, response: Response) => {
   try {
+    const customerUserId = await getCustomerUserId(request);
     const body = getRequestBody(request);
     const orderId = body.razorpay_order_id;
     const paymentId = body.razorpay_payment_id;
@@ -1179,26 +1520,55 @@ app.post('/api/payments/verify', async (request: Request, response: Response) =>
 
     const order = await razorpayRequest<RazorpayOrder & { amount_paid: number }>(`/orders/${encodeURIComponent(orderId)}`, 'GET');
     const payment = await razorpayRequest<RazorpayPayment>(`/payments/${encodeURIComponent(paymentId)}`, 'GET');
-    if (payment.status !== 'captured') {
-      response.status(400).json({ error: 'Payment is not complete.' });
+    if (
+      payment.status !== 'captured' ||
+      payment.order_id !== orderId ||
+      payment.amount !== order.amount ||
+      payment.currency !== 'INR'
+    ) {
+      response.status(400).json({ error: 'Payment is not complete or its details do not match the order.' });
+      return;
+    }
+
+    const matchingOrders = await supabaseRequest<Array<StoredOrder & { razorpay_payment_id?: string }>>(
+      `orders?razorpay_order_id=eq.${encodeURIComponent(orderId)}&select=*&limit=1`,
+      'GET'
+    );
+    const storedOrder = matchingOrders[0];
+    if (!storedOrder || storedOrder.customer_user_id !== customerUserId || order.amount !== Math.round(storedOrder.total * 100)) {
+      response.status(404).json({ error: 'The matching store order could not be verified.' });
+      return;
+    }
+    if (storedOrder.payment_status === 'paid') {
+      if (storedOrder.razorpay_payment_id !== payment.id) {
+        response.status(409).json({ error: 'This order already has a different confirmed payment.' });
+        return;
+      }
+      response.json({ verified: true, paymentMethod: payment.method, orderNumber: storedOrder.order_number });
       return;
     }
 
     const savedOrders = await supabaseRequest<StoredOrder[]>(
-      `orders?razorpay_order_id=eq.${encodeURIComponent(orderId)}&select=*`,
+      `orders?id=eq.${encodeURIComponent(storedOrder.id)}&select=*`,
       'PATCH',
-      { payment_status: 'paid', razorpay_payment_id: payment.id },
+      { payment_status: 'paid', payment_method: payment.method, razorpay_payment_id: payment.id },
       'return=representation'
     );
-    response.json({ verified: true, orderNumber: savedOrders[0]?.order_number });
+    if (!savedOrders[0]) {
+      response.status(502).json({ error: 'Payment was verified, but the store order could not be updated. Please contact support.' });
+      return;
+    }
+    response.json({ verified: true, paymentMethod: payment.method, orderNumber: savedOrders[0].order_number });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to verify payment.';
     console.error('Payment verification failed:', message);
-    const status = message.startsWith('Payment gateway is not configured') || message.startsWith('Supabase is not configured')
-      ? 503
-      : error instanceof GatewayError
-        ? 502
-        : 400;
+    const status = error instanceof CustomerAuthError
+      ? 401
+      : message.includes('not configured')
+        ? 503
+        : error instanceof GatewayError
+          ? 502
+          : 400;
     response.status(status).json({ error: message });
   }
 });
@@ -1216,7 +1586,7 @@ app.post('/api/orders/upi-qr', async (request: Request, response: Response) => {
       return;
     }
 
-    const customerUserId = await getCustomerUserId(request, true);
+    const customerUserId = await getCustomerUserId(request);
     const orderFields = await createStoredOrderFields(cartLines, customer, body.couponCode, visitorId, customerUserId);
     const [order] = await supabaseRequest<StoredOrder[]>(
       'orders',
@@ -1234,7 +1604,8 @@ app.post('/api/orders/upi-qr', async (request: Request, response: Response) => {
     response.status(201).json({ order });
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Unable to save UPI order.';
-    response.status(400).json({ error: msg });
+    const status = error instanceof CustomerAuthError ? 401 : error instanceof GatewayError ? 502 : msg.includes('not configured') ? 503 : 400;
+    response.status(status).json({ error: status >= 500 ? 'Order service is temporarily unavailable. Please try again later.' : msg });
   }
 });
 
@@ -1244,7 +1615,7 @@ app.post('/api/orders/cod', async (request: Request, response: Response) => {
     const cartLines = parseCartLines(body.cart);
     const customer = parseCheckoutCustomer(body.customer);
     const visitorId = parseVisitorId(body.visitorId);
-    const customerUserId = await getCustomerUserId(request, true);
+    const customerUserId = await getCustomerUserId(request);
     const orderFields = await createStoredOrderFields(cartLines, customer, body.couponCode, visitorId, customerUserId);
     const [order] = await supabaseRequest<StoredOrder[]>(
       'orders',
@@ -1260,8 +1631,20 @@ app.post('/api/orders/cod', async (request: Request, response: Response) => {
     );
     response.status(201).json({ order });
   } catch (error) {
+    console.error('COD order creation failed:', error);
     const msg = error instanceof Error ? error.message : 'Unable to save order.';
-    response.status(400).json({ error: msg });
+    const status = error instanceof CustomerAuthError
+      ? 401
+      : error instanceof GatewayError
+        ? 502
+        : msg.includes('not configured')
+          ? 503
+          : 400;
+    response.status(status).json({
+      error: status >= 500
+        ? 'Order save service is temporarily unavailable. Please retry in a moment. If it continues, contact AK MALA support.'
+        : msg
+    });
   }
 });
 
@@ -1331,17 +1714,8 @@ app.post('/api/analytics/events', async (request: Request, response: Response) =
 });
 
 // ==================== ADMIN DASHBOARD & ORDERS ====================
-app.post('/api/admin/unlock', (request: Request, response: Response) => {
-  const providedCode = String((request.body as { code?: string } | undefined)?.code || '').trim();
-  if (!ADMIN_ACCESS_CODE) {
-    response.status(500).json({ error: 'ADMIN_ACCESS_CODE server env mein set nahi hai.' });
-    return;
-  }
-  if (!providedCode || providedCode !== ADMIN_ACCESS_CODE) {
-    response.status(401).json({ error: 'Galat admin code.' });
-    return;
-  }
-  response.json({ ok: true, token: ADMIN_ACCESS_CODE });
+app.post('/api/admin/unlock', (_request: Request, response: Response) => {
+  response.status(410).json({ error: 'Admin Code login has been retired. Use owner email, password and authenticator verification.' });
 });
 
 app.get('/api/admin/access', async (request: Request, response: Response) => {

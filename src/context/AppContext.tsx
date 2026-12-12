@@ -23,7 +23,7 @@ import { supabase } from '../services/supabase';
 import { isOfferActive } from '../utils/offers';
 import type { Session } from '@supabase/supabase-js';
 
-type MalaSize = '4"' | '8"' | '12"' | '16"' | '22"' | '28"' | '36"';
+type MalaSize = '4"' | '6"' | '8"' | '10"' | '12"';
 
 const defaultSiteAssets: SiteAssetsConfig = {
   heroGaneshaImage: '/ganpati_bappa_3d.jpg',
@@ -37,7 +37,7 @@ const defaultSiteAssets: SiteAssetsConfig = {
   offerStartDate: '',
   offerEndDate: '',
   offerMinOrder: 0,
-  freeDeliveryThreshold: 999,
+  freeDeliveryThreshold: 200,
   customThaliImage: '/ganpati_darshan.jpg',
   brandTagline: 'Pure Devotion. Premium Quality.'
 };
@@ -345,6 +345,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const result = await response.json() as {
         addresses?: CustomerAddress[];
         orders?: CustomerOrder[];
+        profile?: { full_name?: string; phone?: string; preferred_language?: Language } | null;
+        wishlist?: Array<{ productId: string }>;
         error?: string;
       };
       if (!response.ok || !Array.isArray(result.addresses) || !Array.isArray(result.orders)) {
@@ -352,6 +354,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       setCustomerAddresses(result.addresses);
       setCustomerOrders(result.orders);
+      if (result.profile?.full_name) {
+        setUser((current) => current ? {
+          ...current,
+          name: result.profile!.full_name!,
+          phone: result.profile!.phone || current.phone
+        } : current);
+      }
+      if (Array.isArray(result.wishlist)) {
+        const remoteIds = result.wishlist.map((item) => item.productId);
+        setWishlistIds(remoteIds);
+        try { localStorage.setItem('ak_mala_wishlist', JSON.stringify(remoteIds)); } catch { /* storage may be unavailable */ }
+      }
     } finally {
       setIsCustomerAccountLoading(false);
     }
@@ -829,13 +843,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     appliedCoupon?.toUpperCase() === siteAssets.offerCode.toUpperCase()
       ? Math.round(subtotal * (siteAssets.offerDiscountPercent / 100))
       : 0;
-  const deliveryCharge = subtotal >= (siteAssets.freeDeliveryThreshold ?? 999) || subtotal === 0 ? 0 : 99;
+  const deliveryCharge = subtotal >= 200 || subtotal === 0 ? 0 : 60;
   const finalTotal = Math.max(0, subtotal - discount + deliveryCharge);
 
   // Wishlist
   const toggleWishlist = (productId: string) => {
+    let action: 'add' | 'remove' = 'add';
     setWishlistIds((prev) => {
       const exists = prev.includes(productId);
+      action = exists ? 'remove' : 'add';
       if (exists) {
         trackEvent('wishlist_remove', productId);
         showNotification('Removed from sacred wishlist');
@@ -845,6 +861,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showNotification('Added to sacred wishlist');
       return [...prev, productId];
     });
+    void (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) return;
+        const response = await fetch('/api/customer/wishlist', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ productId, action })
+        });
+        if (!response.ok) {
+          const result = await response.json().catch(() => ({})) as { error?: string };
+          showNotification(result.error || 'Wishlist could not sync to your account.');
+        }
+      } catch {
+        showNotification('Wishlist saved on this device; account sync is temporarily unavailable.');
+      }
+    })();
   };
 
   const isInWishlist = (productId: string) => wishlistIds.includes(productId);

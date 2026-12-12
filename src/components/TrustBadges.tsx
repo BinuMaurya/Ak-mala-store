@@ -33,7 +33,7 @@ export const TrustBadges: React.FC = () => {
   ];
 
   return (
-    <section className="py-10 bg-gradient-to-r from-[#0d121f] via-[#111828] to-[#0d121f] border-y border-[#D4AF37]/20">
+    <section className="ak-trust-section py-10 bg-gradient-to-r from-[#0d121f] via-[#111828] to-[#0d121f] border-y border-[#D4AF37]/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {badges.map((badge, idx) => {
