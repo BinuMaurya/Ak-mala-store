@@ -218,7 +218,7 @@ async function requireAdmin(request: Request): Promise<void> {
   // Never trust an unverified JWT payload or a browser-supplied AAL value.
   const { data: assurance, error: assuranceError } =
     await authClient.auth.mfa.getAuthenticatorAssuranceLevel(accessToken);
-  if (assuranceError || assurance.currentLevel !== 'aal2') {
+  if (assuranceError || !assurance || assurance.currentLevel !== 'aal2') {
     throw new Error('Authenticator App verification is required before opening the owner dashboard.');
   }
 
