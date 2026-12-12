@@ -1115,25 +1115,24 @@ app.get('/api/customer/account', async (request: Request, response: Response) =>
     const userId = await getCustomerUserId(request);
     if (!userId) throw new CustomerAuthError('Sign in to access your customer account.');
     const encodedUserId = encodeURIComponent(userId);
-    const [addresses, orders] = await Promise.all([
+    const [addresses, orders, profiles, wishlist, activity] = await Promise.all([
       supabaseRequest<Array<{
-        id: string;
-        label: string;
-        recipient_name: string;
-        phone: string;
-        line1: string;
-        line2: string | null;
-        city: string;
-        state: string;
-        pincode: string;
-        is_default: boolean;
+        id: string; label: string; recipient_name: string; phone: string; line1: string;
+        line2: string | null; city: string; state: string; pincode: string; is_default: boolean;
       }>>(
-        `customer_addresses?user_id=eq.${encodedUserId}&select=id,label,recipient_name,phone,line1,line2,city,state,pincode,is_default&order=is_default.desc,created_at.desc`,
-        'GET'
+        `customer_addresses?user_id=eq.${encodedUserId}&select=id,label,recipient_name,phone,line1,line2,city,state,pincode,is_default&order=is_default.desc,created_at.desc`, 'GET'
       ),
       supabaseRequest<StoredOrder[]>(
-        `orders?customer_user_id=eq.${encodedUserId}&select=id,order_number,customer_name,phone,created_at,items,subtotal,discount,delivery_charge,total,payment_method,payment_status,order_status,shipping_address&order=created_at.desc&limit=100`,
-        'GET'
+        `orders?customer_user_id=eq.${encodedUserId}&select=id,order_number,customer_name,phone,created_at,items,subtotal,discount,delivery_charge,total,payment_method,payment_status,order_status,shipping_address&order=created_at.desc&limit=100`, 'GET'
+      ),
+      supabaseRequest<Array<{ user_id: string; full_name: string; phone: string; avatar_url: string | null; city: string; state: string; preferred_language: string }>>(
+        `customer_profiles?user_id=eq.${encodedUserId}&select=user_id,full_name,phone,avatar_url,city,state,preferred_language&limit=1`, 'GET'
+      ),
+      supabaseRequest<Array<{ product_id: string; created_at: string }>>(
+        `customer_wishlist?user_id=eq.${encodedUserId}&select=product_id,created_at&order=created_at.desc`, 'GET'
+      ),
+      supabaseRequest<Array<{ product_id: string; last_viewed_at: string }>>(
+        `customer_product_activity?user_id=eq.${encodedUserId}&select=product_id,last_viewed_at&order=last_viewed_at.desc&limit=30`, 'GET'
       )
     ]);
 
@@ -1151,20 +1150,18 @@ app.get('/api/customer/account', async (request: Request, response: Response) =>
         isDefault: address.is_default
       })),
       orders: orders.map((order) => ({
-        id: order.id,
-        orderNumber: order.order_number,
-        customerName: order.customer_name,
-        createdAt: order.created_at,
-        items: order.items,
-        subtotal: order.subtotal,
-        discount: order.discount,
-        deliveryCharge: order.delivery_charge,
-        total: order.total,
-        paymentMethod: order.payment_method,
-        paymentStatus: order.payment_status,
-        orderStatus: order.order_status,
-        phone: order.phone,
-        address: order.shipping_address
+        id: order.id, orderNumber: order.order_number, customerName: order.customer_name,
+        createdAt: order.created_at, items: order.items, subtotal: order.subtotal,
+        discount: order.discount, deliveryCharge: order.delivery_charge, total: order.total,
+        paymentMethod: order.payment_method, paymentStatus: order.payment_status,
+        orderStatus: order.order_status, phone: order.phone, address: order.shipping_address
+      })),
+      profile: profiles[0] || null,
+      wishlist: wishlist.map((item) => ({ productId: item.product_id, createdAt: item.created_at })),
+      recentActivity: activity.map((item) => ({ productId: item.product_id, lastViewedAt: item.last_viewed_at })),
+      paymentHistory: orders.map((order) => ({
+        orderNumber: order.order_number, amount: order.total, method: order.payment_method,
+        status: order.payment_status, refundStatus: 'not_requested', createdAt: order.created_at
       }))
     });
   } catch (error) {
