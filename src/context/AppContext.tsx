@@ -354,8 +354,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       setCustomerAddresses(result.addresses);
       setCustomerOrders(result.orders);
-      if (result.profile?.full_name && user?.id) {
-        setUser((current) => current?.id === user.id ? {
+      if (result.profile?.full_name) {
+        setUser((current) => current ? {
           ...current,
           name: result.profile!.full_name!,
           phone: result.profile!.phone || current.phone
