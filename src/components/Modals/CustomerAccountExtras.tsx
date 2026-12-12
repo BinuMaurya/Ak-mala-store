@@ -102,6 +102,24 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
     } finally { setAvatarBusy(false); }
   };
 
+  const savePreferredLanguage = async (nextLanguage: typeof language) => {
+    setLanguage(nextLanguage);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) return;
+      const response = await fetch('/api/customer/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ fullName: user.name, phone: user.phone, preferredLanguage: nextLanguage })
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Language preference could not be saved.');
+    } catch (error) {
+      showNotification(error instanceof Error ? error.message : 'Language preference could not be saved.');
+    }
+  };
+
   const shareProduct = async (product: typeof allProducts[number]) => {
     const recordShare = async () => {
       try {
@@ -234,10 +252,16 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
 
       {tab === 'settings' && <div className="space-y-3 rounded-xl border border-white/10 p-3">
         <label className="block text-xs font-semibold text-white">Preferred language</label>
-        <select value={language} onChange={(event) => setLanguage(event.target.value as typeof language)} className="w-full rounded-lg border border-white/15 bg-[#101827] p-2.5 text-xs text-white">
+        <select value={language} onChange={(event) => void savePreferredLanguage(event.target.value as typeof language)} className="w-full rounded-lg border border-white/15 bg-[#101827] p-2.5 text-xs text-white">
           <option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option><option value="gu">ગુજરાતી</option>
         </select>
         <div className="flex gap-2 rounded-lg bg-emerald-500/10 p-3 text-[11px] text-emerald-200"><ShieldCheck className="h-4 w-4 shrink-0" /><span>Your account is protected by verified sign-in. You can sign out securely below.</span></div>
+        <button type="button" onClick={async () => {
+          if (!window.confirm('Sign out of AK MALA on all devices?')) return;
+          const { error } = await supabase.auth.signOut({ scope: 'global' });
+          if (error) showNotification(error.message);
+          else showNotification('Signed out from all devices.');
+        }} className="w-full rounded-lg border border-white/15 px-3 py-2.5 text-xs font-semibold text-gray-200">Sign out all devices</button>
         <button type="button" onClick={async () => {
           if (!window.confirm('Submit an account deletion request? Your orders may need to be retained for legal and accounting records.')) return;
           try {
