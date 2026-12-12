@@ -167,7 +167,7 @@ export async function startRazorpayCheckout({
             verified: boolean;
             paymentMethod: RazorpayPaymentMethod;
             orderNumber: string;
-          }>('/api/payments/verify', response);
+          }>('/api/payments/verify', response, accessToken);
           if (!verified.verified) {
             throw new Error('Payment verification failed. Your order has not been confirmed.');
           }
