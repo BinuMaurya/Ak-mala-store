@@ -765,17 +765,19 @@ function presentReview(review: StoredReview) {
 async function verifyReviewPurchase(orderNumber: string, phone: string, productId: string) {
   const orders = await supabaseRequest<Array<Pick<
     StoredOrder,
-    'id' | 'order_number' | 'phone' | 'email' | 'customer_name' | 'shipping_address' | 'items' | 'payment_method' | 'payment_status'
+    'id' | 'order_number' | 'phone' | 'email' | 'customer_name' | 'shipping_address' | 'items' | 'payment_method' | 'payment_status' | 'order_status'
   >>>(
-    `orders?order_number=eq.${encodeURIComponent(orderNumber)}&select=id,order_number,phone,email,customer_name,shipping_address,items,payment_method,payment_status&limit=1`,
+    `orders?order_number=eq.${encodeURIComponent(orderNumber)}&select=id,order_number,phone,email,customer_name,shipping_address,items,payment_method,payment_status,order_status&limit=1`,
     'GET'
   );
   const order = orders[0];
   if (!order || order.phone.replace(/\D/g, '') !== phone) {
     throw new ReviewVerificationError('Order number and phone do not match a purchase.');
   }
-  if (order.payment_status !== 'paid' && order.payment_method !== 'cod') {
-    throw new ReviewVerificationError('Only confirmed purchases can be reviewed.');
+  const orderStatus = String(order.order_status || '').trim().toLowerCase();
+  const isDeliveredCod = order.payment_method === 'cod' && ['delivered', 'completed'].includes(orderStatus);
+  if (order.payment_status !== 'paid' && !isDeliveredCod) {
+    throw new ReviewVerificationError('A review can be submitted after prepaid payment is confirmed or a COD order is delivered.');
   }
   if (!order.items.some((item) => item.productId === productId)) {
     throw new ReviewVerificationError('This product is not on the verified order.');
@@ -967,7 +969,7 @@ app.patch('/api/admin/reviews/:id', async (request: Request, response: Response)
       return;
     }
     const [review] = await supabaseRequest<StoredReview[]>(
-      `product_reviews?id=eq.${encodeURIComponent(id)}&select=id,product_id,author,city,rating,title,comment,photo_url,verified_purchase,status,created_at`,
+      `product_reviews?id=eq.${encodeURIComponent(id)}&select=id,product_id,author,city,rating,title,comment,photo_url,photo_urls,verified_purchase,status,created_at`,
       'PATCH',
       { status },
       'return=representation'
