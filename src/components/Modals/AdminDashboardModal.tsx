@@ -485,9 +485,12 @@ export const AdminDashboardModal: React.FC = () => {
           }
         }
 
+        // Supabase may retain a factor name briefly after an abandoned enrollment.
+        // Use a fresh unique label so an existing factor name cannot block owner setup.
+        const enrollmentName = `AK MALA Owner Authenticator ${Date.now()}`;
         const { data: enrollment, error: enrollmentError } = await supabase.auth.mfa.enroll({
           factorType: 'totp',
-          friendlyName: 'AK MALA Owner Authenticator'
+          friendlyName: enrollmentName
         });
         if (enrollmentError) throw enrollmentError;
 
