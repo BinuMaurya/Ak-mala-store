@@ -1304,8 +1304,20 @@ app.post('/api/orders/cod', async (request: Request, response: Response) => {
     );
     response.status(201).json({ order });
   } catch (error) {
+    console.error('COD order creation failed:', error);
     const msg = error instanceof Error ? error.message : 'Unable to save order.';
-    response.status(400).json({ error: msg });
+    const status = error instanceof CustomerAuthError
+      ? 401
+      : error instanceof GatewayError
+        ? 502
+        : msg.includes('not configured')
+          ? 503
+          : 400;
+    response.status(status).json({
+      error: status >= 500
+        ? 'Order save service is temporarily unavailable. Please retry in a moment. If it continues, contact AK MALA support.'
+        : msg
+    });
   }
 });
 
