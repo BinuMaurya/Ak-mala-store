@@ -1479,7 +1479,8 @@ app.post('/api/payments/create-order', async (request: Request, response: Respon
     });
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Unable to start payment.';
-    response.status(400).json({ error: msg });
+    const status = error instanceof CustomerAuthError ? 401 : error instanceof GatewayError ? 502 : msg.includes('not configured') ? 503 : 400;
+    response.status(status).json({ error: status >= 500 ? 'Payment service is temporarily unavailable. Please try again later.' : msg });
   }
 });
 
@@ -1547,11 +1548,13 @@ app.post('/api/payments/verify', async (request: Request, response: Response) =>
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to verify payment.';
     console.error('Payment verification failed:', message);
-    const status = message.startsWith('Payment gateway is not configured') || message.startsWith('Supabase is not configured')
-      ? 503
-      : error instanceof GatewayError
-        ? 502
-        : 400;
+    const status = error instanceof CustomerAuthError
+      ? 401
+      : message.includes('not configured')
+        ? 503
+        : error instanceof GatewayError
+          ? 502
+          : 400;
     response.status(status).json({ error: message });
   }
 });
@@ -1587,7 +1590,8 @@ app.post('/api/orders/upi-qr', async (request: Request, response: Response) => {
     response.status(201).json({ order });
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Unable to save UPI order.';
-    response.status(400).json({ error: msg });
+    const status = error instanceof CustomerAuthError ? 401 : error instanceof GatewayError ? 502 : msg.includes('not configured') ? 503 : 400;
+    response.status(status).json({ error: status >= 500 ? 'Order service is temporarily unavailable. Please try again later.' : msg });
   }
 });
 
