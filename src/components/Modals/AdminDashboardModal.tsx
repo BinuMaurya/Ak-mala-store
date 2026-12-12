@@ -89,7 +89,6 @@ const galleryCategories: MediaItem['category'][] = [
   'varmala_wedding'
 ];
 const ADMIN_SESSION_STORAGE_KEY = 'ak_mala_admin_token';
-const ADMIN_CODE = ((import.meta.env as Record<string, string | undefined>).VITE_ADMIN_CODE ?? '').trim();
 
 function escapeCsv(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
@@ -157,14 +156,15 @@ export const AdminDashboardModal: React.FC = () => {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<SellerTab>('home');
-  const [adminCode, setAdminCode] = useState('');
-  const [localAdminToken, setLocalAdminToken] = useState<string | null>(() => {
-    try {
-      return window.sessionStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
-    } catch {
-      return null;
-    }
-  });
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [adminTotpCode, setAdminTotpCode] = useState('');
+  const [adminAuthStep, setAdminAuthStep] = useState<'credentials' | 'verify' | 'enroll'>('credentials');
+  const [adminFactorId, setAdminFactorId] = useState('');
+  const [adminChallengeId, setAdminChallengeId] = useState('');
+  const [adminQrCode, setAdminQrCode] = useState('');
+  const [adminTotpSecret, setAdminTotpSecret] = useState('');
+  const [localAdminToken, setLocalAdminToken] = useState<string | null>(null);
   const activeToken = adminAccessToken || localAdminToken;
   const isUnlocked = Boolean(activeToken);
 
@@ -417,9 +417,8 @@ export const AdminDashboardModal: React.FC = () => {
 
   const unlockAdminPanel = async (event: React.FormEvent) => {
     event.preventDefault();
-    const cleanedCode = adminCode.trim();
-    if (!cleanedCode) {
-      setError('Admin code daalein.');
+    if (!supabase) {
+      setError('Supabase Auth configure nahi hai. Owner login abhi available nahi hai.');
       return;
     }
 
@@ -427,34 +426,100 @@ export const AdminDashboardModal: React.FC = () => {
     setError('');
 
     try {
-      const response = await fetch('/api/admin/unlock', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: cleanedCode })
+      if (adminAuthStep === 'credentials') {
+        const email = adminEmail.trim().toLowerCase();
+        if (!email || !adminPassword) throw new Error('Owner email aur password enter karein.');
+
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password: adminPassword
+        });
+        if (signInError) throw signInError;
+
+        const { data: factorData, error: factorError } = await supabase.auth.mfa.listFactors();
+        if (factorError) throw factorError;
+
+        const verifiedTotp = factorData.totp.find((factor) => factor.status === 'verified');
+        if (verifiedTotp) {
+          const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({
+            factorId: verifiedTotp.id
+          });
+          if (challengeError) throw challengeError;
+          setAdminFactorId(verifiedTotp.id);
+          setAdminChallengeId(challengeData.id);
+          setAdminQrCode('');
+          setAdminTotpSecret('');
+          setAdminAuthStep('verify');
+          setAdminPassword('');
+          setError('Authenticator App se 6-digit code enter karein.');
+          return;
+        }
+
+        // Remove abandoned, unverified enrollments so the owner can safely restart setup.
+        for (const factor of factorData.totp) {
+          if (factor.status !== 'verified') {
+            const { error: removeError } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
+            if (removeError) throw removeError;
+          }
+        }
+
+        const { data: enrollment, error: enrollmentError } = await supabase.auth.mfa.enroll({
+          factorType: 'totp',
+          friendlyName: 'AK MALA Owner Authenticator'
+        });
+        if (enrollmentError) throw enrollmentError;
+
+        const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({
+          factorId: enrollment.id
+        });
+        if (challengeError) throw challengeError;
+
+        setAdminFactorId(enrollment.id);
+        setAdminChallengeId(challengeData.id);
+        setAdminQrCode(enrollment.totp.qr_code);
+        setAdminTotpSecret(enrollment.totp.secret);
+        setAdminAuthStep('enroll');
+        setAdminPassword('');
+        setError('QR code scan karein, phir Authenticator App ka 6-digit code enter karein.');
+        return;
+      }
+
+      if (!/^\d{6}$/.test(adminTotpCode.trim())) {
+        throw new Error('Authenticator App ka 6-digit code enter karein.');
+      }
+      if (!adminFactorId || !adminChallengeId) {
+        throw new Error('MFA challenge expire ho gaya. Email aur password se dobara sign in karein.');
+      }
+
+      const { error: verifyError } = await supabase.auth.mfa.verify({
+        factorId: adminFactorId,
+        challengeId: adminChallengeId,
+        code: adminTotpCode.trim()
       });
+      if (verifyError) throw verifyError;
 
-      if (response.ok) {
-        const result = (await response.json()) as { token?: string };
-        const tokenValue = result.token || cleanedCode;
-        setLocalAdminToken(tokenValue);
-        setAdminAccessToken(tokenValue);
-        setAdminCode('');
-        showNotification('Seller Hub & Admin Studio unlocked!');
-        return;
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error('Verified owner session nahi mila.');
+
+      const { data: assurance, error: assuranceError } =
+        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assuranceError || assurance.currentLevel !== 'aal2') {
+        throw new Error('Authenticator verification complete nahi hua. Dobara try karein.');
       }
 
-      if (ADMIN_CODE && cleanedCode === ADMIN_CODE) {
-        setLocalAdminToken(cleanedCode);
-        setAdminAccessToken(cleanedCode);
-        setAdminCode('');
-        showNotification('Seller Hub & Admin Studio unlocked!');
-        return;
-      }
-
-      const errData = (await response.json().catch(() => ({}))) as { error?: string };
-      throw new Error(errData.error || 'Galat admin code.');
+      setLocalAdminToken(accessToken);
+      setAdminAccessToken(accessToken);
+      setAdminTotpCode('');
+      setAdminFactorId('');
+      setAdminChallengeId('');
+      setAdminQrCode('');
+      setAdminTotpSecret('');
+      setAdminAuthStep('credentials');
+      showNotification('Owner login verified with Authenticator App.');
     } catch (unlockError) {
-      setError(unlockError instanceof Error ? unlockError.message : 'Admin panel unlock nahi ho paya.');
+      setError(unlockError instanceof Error ? unlockError.message : 'Owner login complete nahi ho paya.');
     } finally {
       setLoading(false);
     }
@@ -464,7 +529,16 @@ export const AdminDashboardModal: React.FC = () => {
     setLocalAdminToken(null);
     setAdminAccessToken(null);
     setData(null);
+    setAdminEmail('');
+    setAdminPassword('');
+    setAdminTotpCode('');
+    setAdminFactorId('');
+    setAdminChallengeId('');
+    setAdminQrCode('');
+    setAdminTotpSecret('');
+    setAdminAuthStep('credentials');
     setError('');
+    try { window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY); } catch { /* storage may be unavailable */ }
     void supabase?.auth.signOut();
   };
 
@@ -841,28 +915,80 @@ export const AdminDashboardModal: React.FC = () => {
           <div className="m-auto w-full max-w-sm space-y-4 p-6">
             <KeyRound className="mx-auto h-10 w-10 text-amber-300" />
             <div className="text-center space-y-1">
-              <h4 className="font-cinzel text-base font-bold text-white">Seller Panel Unlock</h4>
+              <h4 className="font-cinzel text-base font-bold text-white">Secure Owner Sign In</h4>
               <p className="text-xs text-gray-300">
-                Apna secret <strong>Admin Code</strong> daalein — isse Seller Hub aur Master CMS Studio dono khul jayenge.
+                Owner email/password ke baad Authenticator App verification zaroori hai.
               </p>
             </div>
             <form onSubmit={unlockAdminPanel} className="space-y-3">
-              <input
-                type="password"
-                required
-                value={adminCode}
-                onChange={(event) => setAdminCode(event.target.value)}
-                placeholder="Enter Admin Code"
-                autoComplete="current-password"
-                className="w-full rounded-xl border border-white/20 bg-black/50 p-3 text-sm text-white focus:border-amber-400 focus:outline-none"
-              />
+              {adminAuthStep === 'credentials' ? (
+                <>
+                  <input
+                    type="email"
+                    required
+                    value={adminEmail}
+                    onChange={(event) => setAdminEmail(event.target.value)}
+                    placeholder="Owner email"
+                    autoComplete="username"
+                    className="w-full rounded-xl border border-white/20 bg-black/50 p-3 text-sm text-white focus:border-amber-400 focus:outline-none"
+                  />
+                  <input
+                    type="password"
+                    required
+                    value={adminPassword}
+                    onChange={(event) => setAdminPassword(event.target.value)}
+                    placeholder="Owner password"
+                    autoComplete="current-password"
+                    className="w-full rounded-xl border border-white/20 bg-black/50 p-3 text-sm text-white focus:border-amber-400 focus:outline-none"
+                  />
+                </>
+              ) : (
+                <>
+                  {adminAuthStep === 'enroll' && adminQrCode && (
+                    <div className="space-y-2 rounded-xl border border-amber-400/30 bg-white p-3 text-center">
+                      <p className="text-xs font-bold text-gray-900">Authenticator App mein QR scan karein</p>
+                      <img src={adminQrCode} alt="Owner authenticator enrollment QR code" className="mx-auto h-44 w-44 object-contain" />
+                      <p className="break-all text-[10px] text-gray-700">Manual setup key: {adminTotpSecret}</p>
+                    </div>
+                  )}
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    required
+                    value={adminTotpCode}
+                    onChange={(event) => setAdminTotpCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="6-digit authenticator code"
+                    autoComplete="one-time-code"
+                    className="w-full rounded-xl border border-white/20 bg-black/50 p-3 text-center text-lg tracking-[0.35em] text-white focus:border-amber-400 focus:outline-none"
+                  />
+                </>
+              )}
               <button
                 type="submit"
                 disabled={loading}
                 className="w-full rounded-xl bg-gradient-to-r from-fuchsia-600 to-amber-400 p-3 text-sm font-black text-white shadow-lg disabled:opacity-50 cursor-pointer"
               >
-                {loading ? 'Unlocking…' : 'Unlock Seller Panel'}
+                {loading ? 'Please wait…' : adminAuthStep === 'credentials' ? 'Continue securely' : 'Verify authenticator'}
               </button>
+              {adminAuthStep !== 'credentials' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdminAuthStep('credentials');
+                    setAdminFactorId('');
+                    setAdminChallengeId('');
+                    setAdminQrCode('');
+                    setAdminTotpSecret('');
+                    setAdminTotpCode('');
+                    setError('Sign in again to restart owner verification.');
+                  }}
+                  className="w-full rounded-xl border border-white/15 p-2.5 text-xs text-gray-300 hover:bg-white/5"
+                >
+                  Start again
+                </button>
+              )}
             </form>
             {error && <p role="alert" className="text-center text-xs text-red-300">{error}</p>}
           </div>
