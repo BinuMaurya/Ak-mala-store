@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../services/supabase';
 import type { CustomerAddress } from '../../types';
+import { CustomerAccountExtras } from './CustomerAccountExtras';
 import {
   ArrowRight, KeyRound, LockKeyhole, LogOut, Mail, MapPin, PackageCheck,
   Phone, Plus, RotateCcw, Save, Trash2, UserRound, X
@@ -273,6 +274,7 @@ export const AuthOtpModal: React.FC<AuthOtpModalProps> = ({ onOpenOrders }) => {
               <p className="mt-1 text-xs text-gray-300">{user.phone || 'Phone not connected'}</p>
               <p className="mt-2 text-[11px] text-gray-500">Signed in securely with Supabase</p>
             </div>
+            <CustomerAccountExtras onOpenOrders={onOpenOrders} />
             {(!user.email || !user.phone) && (
               <div className="space-y-2">
                 {!user.email && <button type="button" onClick={() => { setLinkMethod('email'); setLinkDestination(''); setLinkCodeSent(false); setError(''); }} className="w-full rounded-lg border border-white/15 py-2 text-xs text-amber-200">Connect an email to this account</button>}
