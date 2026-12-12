@@ -345,6 +345,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const result = await response.json() as {
         addresses?: CustomerAddress[];
         orders?: CustomerOrder[];
+        profile?: { full_name?: string; phone?: string; preferred_language?: Language } | null;
+        wishlist?: Array<{ productId: string }>;
         error?: string;
       };
       if (!response.ok || !Array.isArray(result.addresses) || !Array.isArray(result.orders)) {
@@ -352,6 +354,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       setCustomerAddresses(result.addresses);
       setCustomerOrders(result.orders);
+      if (result.profile?.full_name && user?.id) {
+        setUser((current) => current?.id === user.id ? {
+          ...current,
+          name: result.profile!.full_name!,
+          phone: result.profile!.phone || current.phone
+        } : current);
+      }
+      if (Array.isArray(result.wishlist)) {
+        const remoteIds = result.wishlist.map((item) => item.productId);
+        setWishlistIds(remoteIds);
+        try { localStorage.setItem('ak_mala_wishlist', JSON.stringify(remoteIds)); } catch { /* storage may be unavailable */ }
+      }
     } finally {
       setIsCustomerAccountLoading(false);
     }
@@ -834,8 +848,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Wishlist
   const toggleWishlist = (productId: string) => {
+    let action: 'add' | 'remove' = 'add';
     setWishlistIds((prev) => {
       const exists = prev.includes(productId);
+      action = exists ? 'remove' : 'add';
       if (exists) {
         trackEvent('wishlist_remove', productId);
         showNotification('Removed from sacred wishlist');
@@ -845,6 +861,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       showNotification('Added to sacred wishlist');
       return [...prev, productId];
     });
+    void (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) return;
+        const response = await fetch('/api/customer/wishlist', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ productId, action })
+        });
+        if (!response.ok) {
+          const result = await response.json().catch(() => ({})) as { error?: string };
+          showNotification(result.error || 'Wishlist could not sync to your account.');
+        }
+      } catch {
+        showNotification('Wishlist saved on this device; account sync is temporarily unavailable.');
+      }
+    })();
   };
 
   const isInWishlist = (productId: string) => wishlistIds.includes(productId);
