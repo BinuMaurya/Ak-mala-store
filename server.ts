@@ -2,6 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import express, { type Request, type Response } from 'express';
+import { createClient } from '@supabase/supabase-js';
 import { GoogleGenAI } from '@google/genai';
 import { products } from './src/data/products.js';
 import type { StoreContent } from './src/types/index.js';
@@ -9,7 +10,6 @@ import type { StoreContent } from './src/types/index.js';
 const app = express();
 const port = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
-const ADMIN_ACCESS_CODE = String(process.env.ADMIN_ACCESS_CODE || '').trim();
 const freeDeliveryThreshold = 200;
 const deliveryFee = 60;
 const festivalCouponCode = 'FEST15';
@@ -200,20 +200,32 @@ async function supabaseRequest<T>(
 // ==================== ADMIN AUTH ====================
 async function requireAdmin(request: Request): Promise<void> {
   const authorization = request.headers.authorization;
-  const providedCode = authorization?.startsWith('Bearer ')
-    ? authorization.slice('Bearer '.length).trim()
-    : '';
-  if (ADMIN_ACCESS_CODE && providedCode === ADMIN_ACCESS_CODE) return;
-
   if (!authorization?.startsWith('Bearer ')) {
-    throw new Error('Please sign in with the authorized owner account.');
+    throw new Error('Please sign in with the authorized owner account and complete authenticator verification.');
   }
+
+  const accessToken = authorization.slice('Bearer '.length).trim();
+  if (!accessToken || accessToken.length > 8192) {
+    throw new Error('Your owner session is invalid. Please sign in again.');
+  }
+
   const { url, anonKey } = getSupabaseCredentials();
+  const authClient = createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+  });
+
+  // Supabase validates this JWT and resolves its current assurance level.
+  // Never trust an unverified JWT payload or a browser-supplied AAL value.
+  const { data: assurance, error: assuranceError } =
+    await authClient.auth.mfa.getAuthenticatorAssuranceLevel(accessToken);
+  if (assuranceError || assurance.currentLevel !== 'aal2') {
+    throw new Error('Authenticator App verification is required before opening the owner dashboard.');
+  }
+
   const adminEmails = (process.env.ADMIN_EMAILS || '')
     .split(',')
-    .map((e) => e.trim().toLowerCase())
+    .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
-
   if (adminEmails.length === 0) {
     throw new Error('Owner access is not configured.');
   }
@@ -1624,17 +1636,8 @@ app.post('/api/analytics/events', async (request: Request, response: Response) =
 });
 
 // ==================== ADMIN DASHBOARD & ORDERS ====================
-app.post('/api/admin/unlock', (request: Request, response: Response) => {
-  const providedCode = String((request.body as { code?: string } | undefined)?.code || '').trim();
-  if (!ADMIN_ACCESS_CODE) {
-    response.status(500).json({ error: 'ADMIN_ACCESS_CODE server env mein set nahi hai.' });
-    return;
-  }
-  if (!providedCode || providedCode !== ADMIN_ACCESS_CODE) {
-    response.status(401).json({ error: 'Galat admin code.' });
-    return;
-  }
-  response.json({ ok: true, token: ADMIN_ACCESS_CODE });
+app.post('/api/admin/unlock', (_request: Request, response: Response) => {
+  response.status(410).json({ error: 'Admin Code login has been retired. Use owner email, password and authenticator verification.' });
 });
 
 app.get('/api/admin/access', async (request: Request, response: Response) => {
