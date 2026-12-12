@@ -247,10 +247,18 @@ export const CheckoutModal: React.FC = () => {
           }),
           signal: AbortSignal.timeout(25000)
         });
-        const result = await response.json() as {
+        const responseText = await response.text();
+        let result: {
           order?: { order_number: string; total: number; subtotal: number; discount: number; delivery_charge: number };
           error?: string;
-        };
+        } = {};
+        try {
+          result = responseText ? JSON.parse(responseText) as typeof result : {};
+        } catch {
+          throw new Error(response.status >= 500
+            ? 'Order service is temporarily unavailable. Your order was not confirmed. Please try again shortly.'
+            : 'The server returned an invalid response. Your order was not confirmed.');
+        }
         if (!response.ok || !result.order) {
           throw new Error(result.error || 'Unable to save your order. Please try again.');
         }
