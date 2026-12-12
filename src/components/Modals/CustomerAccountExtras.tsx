@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../services/supabase';
-import { Heart, Share2, CreditCard, UserRound, Languages, Package, Save, Pencil, ShieldCheck } from 'lucide-react';
+import { Heart, Share2, CreditCard, UserRound, Languages, Package, Save, Pencil, ShieldCheck, Clock, Camera } from 'lucide-react';
 
 interface Props { onOpenOrders?: () => void; }
 
@@ -14,6 +14,25 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
   const [name, setName] = useState(user?.name || '');
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<'activity' | 'payments' | 'settings'>('activity');
+  const [recentIds, setRecentIds] = useState<string[]>([]);
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [avatarBusy, setAvatarBusy] = useState(false);
+
+  useEffect(() => {
+    if (tab !== 'activity') return;
+    let active = true;
+    void (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) return;
+        const response = await fetch('/api/customer/activity', { headers: { Authorization: `Bearer ${token}` } });
+        const result = await response.json() as { items?: Array<{ product_id: string }> };
+        if (active && response.ok && Array.isArray(result.items)) setRecentIds(result.items.map((item) => item.product_id));
+      } catch { /* recent activity is optional when offline */ }
+    })();
+    return () => { active = false; };
+  }, [tab, user.id]);
 
   if (!user) return null;
 
@@ -24,12 +43,54 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
     try {
       const { data, error } = await supabase.auth.updateUser({ data: { full_name: name.trim() } });
       if (error) throw error;
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) throw new Error('Your sign-in session expired. Please sign in again.');
+      const profileResponse = await fetch('/api/customer/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ fullName: name.trim(), phone: user.phone, preferredLanguage: language })
+      });
+      const profileResult = await profileResponse.json() as { error?: string };
+      if (!profileResponse.ok) throw new Error(profileResult.error || 'Profile could not be saved.');
       setUser({ ...user, name: data.user.user_metadata?.full_name || name.trim() });
       setEditing(false);
-      showNotification('Profile name updated.');
+      showNotification('Profile updated successfully.');
     } catch (error) {
       showNotification(error instanceof Error ? error.message : 'Profile could not be updated.');
     } finally { setSaving(false); }
+  };
+
+  const uploadAvatar = async (file?: File) => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      showNotification('Choose a JPG, PNG or WebP photo under 5 MB.');
+      return;
+    }
+    setAvatarBusy(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error('Sign in again to update your photo.');
+      const prepared = await fetch('/api/customer/avatar-upload-url', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ contentType: file.type, size: file.size })
+      });
+      const details = await prepared.json() as { uploadUrl?: string; publicUrl?: string; error?: string };
+      if (!prepared.ok || !details.uploadUrl || !details.publicUrl) throw new Error(details.error || 'Photo upload could not start.');
+      const uploaded = await fetch(details.uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
+      if (!uploaded.ok) throw new Error('Profile photo upload failed.');
+      const saved = await fetch('/api/customer/profile', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ fullName: user.name, phone: user.phone, avatarUrl: details.publicUrl, preferredLanguage: language })
+      });
+      const savedResult = await saved.json() as { error?: string };
+      if (!saved.ok) throw new Error(savedResult.error || 'Profile photo could not be saved.');
+      setAvatarUrl(details.publicUrl);
+      showNotification('Profile photo updated.');
+    } catch (error) {
+      showNotification(error instanceof Error ? error.message : 'Profile photo could not be updated.');
+    } finally { setAvatarBusy(false); }
   };
 
   const shareProduct = async (product: typeof allProducts[number]) => {
@@ -60,6 +121,15 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
           </div>
           <button type="button" onClick={() => setEditing((value) => !value)} className="flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-2 text-[11px] text-amber-200"><Pencil className="h-3 w-3" /> Edit</button>
         </div>
+        <div className="flex items-center gap-3">
+          <div className="h-12 w-12 overflow-hidden rounded-full border border-amber-400/40 bg-black/30">
+            {avatarUrl ? <img src={avatarUrl} alt="Profile" className="h-full w-full object-cover" /> : <UserRound className="m-3 h-6 w-6 text-amber-200" />}
+          </div>
+          <label className="cursor-pointer rounded-lg border border-white/15 px-2.5 py-2 text-[11px] text-amber-200">
+            <Camera className="mr-1 inline h-3 w-3" /> {avatarBusy ? 'Uploading…' : 'Profile photo'}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={avatarBusy} onChange={(event) => { void uploadAvatar(event.target.files?.[0]); event.target.value = ''; }} />
+          </label>
+        </div>
         {editing && <div className="mt-3 flex gap-2">
           <input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} aria-label="Full name" className="min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 py-2 text-xs text-white" />
           <button type="button" disabled={saving || !name.trim()} onClick={() => void saveName()} className="flex items-center gap-1 rounded-lg bg-amber-400 px-3 py-2 text-xs font-bold text-black disabled:opacity-50"><Save className="h-3 w-3" /> Save</button>
@@ -80,6 +150,16 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-bold text-white">Wishlist ({savedProducts.length})</h4>
           <button type="button" onClick={onOpenOrders} className="flex items-center gap-1 text-[11px] text-amber-200"><Package className="h-3 w-3" /> My orders</button>
+        </div>
+        <div className="mt-4 space-y-2">
+          <h4 className="flex items-center gap-1.5 text-xs font-bold text-white"><Clock className="h-3.5 w-3.5 text-amber-200" /> Recently viewed</h4>
+          {recentIds.length ? recentIds.map((id) => allProducts.find((product) => product.id === id)).filter((product): product is typeof allProducts[number] => Boolean(product)).slice(0, 8).map((product) => (
+            <div key={product.id} className="flex items-center gap-2 rounded-xl border border-white/10 p-2">
+              <img src={product.image} alt={product.name} className="h-10 w-10 rounded-lg object-cover" />
+              <span className="min-w-0 flex-1 truncate text-xs text-gray-200">{product.name}</span>
+              <button type="button" onClick={() => void shareProduct(product)} className="rounded-lg p-2 text-gray-300" aria-label={`Share ${product.name}`}><Share2 className="h-4 w-4" /></button>
+            </div>
+          )) : <p className="text-[11px] text-gray-500">Recently viewed products will appear here.</p>}
         </div>
         {savedProducts.length ? savedProducts.map((product) => <div key={product.id} className="flex items-center gap-2 rounded-xl border border-white/10 p-2">
           <img src={product.image} alt={product.name} className="h-12 w-12 rounded-lg object-cover" />
