@@ -24,6 +24,7 @@ import {
   Volume2
 } from 'lucide-react';
 import { isOfferActive } from '../../utils/offers';
+import { supabase } from '../../services/supabase';
 
 export const ProductDetailModal: React.FC = () => {
   const {
@@ -60,6 +61,19 @@ export const ProductDetailModal: React.FC = () => {
     }
 
     let active = true;
+    void (async () => {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (token) {
+          await fetch('/api/customer/activity', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ productId: selectedProductForDetail.id })
+          });
+        }
+      } catch { /* browsing remains available if account activity cannot sync */ }
+    })();
     const fallbackReviews = reviews.filter((review) => review.productId === selectedProductForDetail.id);
     void fetch(`/api/reviews?productId=${encodeURIComponent(selectedProductForDetail.id)}`)
       .then(async (response) => {
