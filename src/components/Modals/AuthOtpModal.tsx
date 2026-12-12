@@ -78,7 +78,6 @@ export const AuthOtpModal: React.FC<AuthOtpModalProps> = ({ onOpenOrders }) => {
               email: destination,
               options: {
                 shouldCreateUser: true,
-                emailRedirectTo: window.location.origin,
                 data: name.trim() ? { full_name: name.trim() } : undefined
               }
             }
@@ -92,7 +91,7 @@ export const AuthOtpModal: React.FC<AuthOtpModalProps> = ({ onOpenOrders }) => {
         return;
       }
       setWaitingForOtp(true);
-      showNotification(method === 'email' ? 'Check your email for a sign-in link or 6-digit code.' : 'Check your phone for the 6-digit sign-in code.');
+      showNotification(method === 'email' ? 'Check your email for the 6-digit verification code.' : 'Check your phone for the 6-digit sign-in code.');
     } catch (sendError) {
       setError(sendError instanceof Error ? sendError.message : 'The sign-in code could not be sent.');
     } finally {
@@ -388,7 +387,7 @@ export const AuthOtpModal: React.FC<AuthOtpModalProps> = ({ onOpenOrders }) => {
                   <input type="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="Phone number (e.g. +91 9876543210)" autoComplete="tel" className="w-full rounded-xl border border-white/20 bg-black/50 p-3 text-xs text-white" />
                 )}
                 <button disabled={isLoading} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#E5C158] py-3 text-xs font-extrabold uppercase text-black disabled:opacity-50">
-                  {isLoading ? 'Sending…' : method === 'email' ? 'Email me a sign-in link / code' : 'Text me a sign-in code'} <ArrowRight className="h-4 w-4" />
+                  {isLoading ? 'Sending…' : method === 'email' ? 'Send me a 6-digit OTP' : 'Text me a sign-in code'} <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
             ) : (
@@ -396,7 +395,7 @@ export const AuthOtpModal: React.FC<AuthOtpModalProps> = ({ onOpenOrders }) => {
                 <p className="text-center text-xs text-gray-400">
                   Enter the 6-digit code sent to {method === 'email' ? email : normalizedPhone()}.
                 </p>
-                <input inputMode="numeric" required value={otp} onChange={(event) => setOtp(event.target.value)} placeholder="6-digit code" autoComplete="one-time-code" className="w-full rounded-xl border border-amber-400/50 bg-black/60 p-3 text-center font-mono text-base text-white" />
+                <input inputMode="numeric" required value={otp} onChange={(event) => setOtp(event.target.value)} placeholder="Enter 6-digit OTP" maxLength={6} pattern="[0-9]{6}" autoComplete="one-time-code" className="w-full rounded-xl border border-amber-400/50 bg-black/60 p-3 text-center font-mono text-base text-white" />
                 <button disabled={isLoading} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3 text-xs font-extrabold uppercase text-white disabled:opacity-50">
                   {isLoading ? 'Verifying…' : 'Verify code'} <KeyRound className="h-4 w-4" />
                 </button>
