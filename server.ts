@@ -1081,21 +1081,33 @@ app.put('/api/customer/profile', async (request: Request, response: Response) =>
     const phone = text(body.phone, 24);
     const city = text(body.city, 100);
     const state = text(body.state, 100);
+    const avatarUrlProvided = Object.prototype.hasOwnProperty.call(body, 'avatarUrl');
     const avatarUrl = text(body.avatarUrl, 500);
     const language = body.preferredLanguage;
     if (!fullName || (phone && phone.replace(/\D/g, '').length < 10) ||
       (language !== undefined && !['en', 'hi', 'mr', 'gu'].includes(String(language))) ||
-      (avatarUrl && !/^https:\/\//i.test(avatarUrl))) {
+      (avatarUrlProvided && avatarUrl && !/^https:\/\//i.test(avatarUrl))) {
       response.status(400).json({ error: 'Enter valid profile details.' });
       return;
     }
+    // Profile edits such as name/language must not erase an existing avatar.
+    const existingProfiles = avatarUrlProvided ? [] : await supabaseRequest<Array<{ avatar_url: string | null; preferred_language: string | null }>>(
+      `customer_profiles?user_id=eq.${encodeURIComponent(userId)}&select=avatar_url,preferred_language&limit=1`,
+      'GET'
+    );
+    const savedAvatarUrl = avatarUrlProvided
+      ? (avatarUrl || null)
+      : (existingProfiles[0]?.avatar_url || null);
+    const savedLanguage = language !== undefined
+      ? language
+      : (existingProfiles[0]?.preferred_language || 'en');
     const rows = await supabaseRequest<Array<Record<string, unknown>>>(
       'customer_profiles?on_conflict=user_id',
       'POST',
       [{
         user_id: userId, full_name: fullName, phone, city, state,
-        avatar_url: avatarUrl || null,
-        preferred_language: ['en', 'hi', 'mr', 'gu'].includes(String(language)) ? language : 'en',
+        avatar_url: savedAvatarUrl,
+        preferred_language: savedLanguage,
         updated_at: new Date().toISOString()
       }],
       'resolution=merge-duplicates,return=representation'
