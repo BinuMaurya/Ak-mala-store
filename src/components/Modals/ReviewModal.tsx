@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
+import { supabase } from '../../services/supabase';
 import { Camera, CheckCircle2, ImagePlus, ShieldCheck, Star, X } from 'lucide-react';
 
 export const ReviewModal: React.FC = () => {
@@ -19,6 +20,26 @@ export const ReviewModal: React.FC = () => {
   const [comment, setComment] = useState('');
   const [photos, setPhotos] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [helpfulCounts, setHelpfulCounts] = useState<Record<string, number>>({});
+  const [votedReviews, setVotedReviews] = useState<string[]>([]);
+
+  const markHelpful = async (reviewId: string) => {
+    if (!supabase) { showNotification('Sign in to mark a review helpful.'); return; }
+    try {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) { showNotification('Please sign in to mark a review helpful.'); return; }
+      const response = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}/helpful`, {
+        method: 'POST', headers: { Authorization: `Bearer ${token}` }
+      });
+      const result = await response.json() as { helpfulCount?: number; error?: string };
+      if (!response.ok) throw new Error(result.error || 'Vote could not be saved.');
+      setHelpfulCounts((current) => ({ ...current, [reviewId]: result.helpfulCount || 0 }));
+      setVotedReviews((current) => [...current, reviewId]);
+    } catch (error) {
+      showNotification(error instanceof Error ? error.message : 'Vote could not be saved.');
+    }
+  };
 
   useEffect(() => {
     if (isReviewOpen) setProductId(reviewProductId || '');
@@ -140,6 +161,11 @@ export const ReviewModal: React.FC = () => {
               {(review.photoUrls?.length ? review.photoUrls : review.photoUrl ? [review.photoUrl] : []).map((photoUrl, index) => (
                 <img key={photoUrl} src={photoUrl} alt={`Customer review photo ${index + 1}`} className="mt-2 mr-2 inline-block max-h-40 rounded-xl object-cover" />
               ))}
+              <div className="mt-3 flex items-center justify-end">
+                <button type="button" disabled={votedReviews.includes(review.id)} onClick={() => void markHelpful(review.id)} className="rounded-lg border border-white/10 px-3 py-1.5 text-[10px] font-semibold text-amber-200 disabled:opacity-50">
+                  {votedReviews.includes(review.id) ? 'Marked helpful' : 'Helpful'} · {helpfulCounts[review.id] || 0}
+                </button>
+              </div>
             </article>
           ))}
         </div>
