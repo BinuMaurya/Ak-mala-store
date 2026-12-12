@@ -956,6 +956,37 @@ app.post('/api/admin/media/upload-url', async (request: Request, response: Respo
 // ==================== CUSTOMER PROFILE, WISHLIST & ACTIVITY ====================
 const customerUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+app.post('/api/customer/avatar-upload-url', async (request: Request, response: Response) => {
+  try {
+    const userId = await getCustomerUserId(request);
+    if (!userId) throw new CustomerAuthError('Sign in to upload a profile photo.');
+    const body = getRequestBody(request);
+    const extensionByType: Record<string, string> = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
+    if (typeof body.contentType !== 'string' || !extensionByType[body.contentType] ||
+      typeof body.size !== 'number' || body.size < 1 || body.size > 5 * 1024 * 1024) {
+      response.status(400).json({ error: 'Choose a JPG, PNG or WebP photo under 5 MB.' });
+      return;
+    }
+    const { url, serviceRoleKey } = getSupabaseCredentials();
+    const objectPath = `customer-avatars/${userId}/${crypto.randomUUID()}${extensionByType[body.contentType]}`;
+    const storageResponse = await fetch(`${url}/storage/v1/object/upload/sign/ak-mala-media/${objectPath}`, {
+      method: 'POST',
+      headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ upsert: false })
+    });
+    const storageResult = await storageResponse.json() as { url?: string; signedUrl?: string };
+    if (!storageResponse.ok || !(storageResult.url || storageResult.signedUrl)) {
+      response.status(502).json({ error: 'Profile photo storage could not prepare the upload.' });
+      return;
+    }
+    const signedPath = storageResult.url || storageResult.signedUrl!;
+    const uploadUrl = signedPath.startsWith('http') ? signedPath : `${url}/storage/v1${signedPath.startsWith('/') ? signedPath : `/${signedPath}`}`;
+    response.json({ uploadUrl, publicUrl: `${url}/storage/v1/object/public/ak-mala-media/${objectPath}` });
+  } catch (error) {
+    response.status(error instanceof CustomerAuthError ? 401 : 502).json({ error: error instanceof Error ? error.message : 'Profile photo upload could not be prepared.' });
+  }
+});
+
 app.get('/api/customer/profile', async (request: Request, response: Response) => {
   try {
     const userId = await getCustomerUserId(request);
