@@ -29,6 +29,7 @@ export const CheckoutModal: React.FC = () => {
     setIsAuthOpen,
     customerAddresses,
     refreshCustomerAccount,
+    saveCustomerAddress,
     placeOrder,
     setIsTrackerOpen,
     showNotification
@@ -161,7 +162,7 @@ export const CheckoutModal: React.FC = () => {
 
   const isValidAddress = () => !getAddressValidationError();
 
-  const handleContinueToPayment = () => {
+  const handleContinueToPayment = async () => {
     const validationError = getAddressValidationError();
     if (validationError) {
       setAddressError(validationError);
@@ -187,7 +188,37 @@ export const CheckoutModal: React.FC = () => {
         setSavedDeviceAddress(saved);
         setSelectedAddressId(saved.id);
       } catch {
-        showNotification('Address is valid, but this device could not save it.');
+        showNotification('Address could not be saved on this device.');
+      }
+
+      if (user) {
+        try {
+          const sameAddress = (item: { line1: string; pincode: string; phone: string }) =>
+            item.line1.trim().toLowerCase() === saved.line1.toLowerCase() &&
+            item.pincode === saved.pincode &&
+            item.phone.replace(/\\D/g, '') === saved.phone.replace(/\\D/g, '');
+          const existing = customerAddresses.find((item) =>
+            item.id === selectedAddressId || sameAddress(item)
+          );
+          await saveCustomerAddress({
+            ...(existing ? { id: existing.id } : {}),
+            label: existing?.label || 'Home',
+            recipientName: saved.recipientName,
+            phone: saved.phone,
+            line1: saved.line1,
+            line2: saved.line2,
+            city: saved.city,
+            state: saved.state,
+            pincode: saved.pincode,
+            isDefault: true
+          });
+          await refreshCustomerAccount();
+          showNotification('Address saved to your AK MALA account for next time.');
+        } catch (saveError) {
+          showNotification(saveError instanceof Error
+            ? `Address saved on this device only. Account save failed: ${saveError.message}`
+            : 'Address saved on this device only. Account save failed.');
+        }
       }
     }
     setStep('payment');
@@ -451,7 +482,7 @@ export const CheckoutModal: React.FC = () => {
                   onChange={(event) => setSaveAddressOnDevice(event.target.checked)}
                   className="h-4 w-4 accent-emerald-500"
                 />
-                <span>Save this address on this device for next time</span>
+                <span>Save this address to my AK MALA account for next time</span>
               </label>
               <input
                 type="text"
