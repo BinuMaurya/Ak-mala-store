@@ -13,7 +13,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user?.name || '');
   const [saving, setSaving] = useState(false);
-  const [tab, setTab] = useState<'activity' | 'payments' | 'settings'>('activity');
+  const [tab, setTab] = useState<'activity' | 'orders' | 'payments' | 'settings'>('activity');
   const [recentIds, setRecentIds] = useState<string[]>([]);
   const [sharedIds, setSharedIds] = useState<string[]>([]);
   const [avatarUrl, setAvatarUrl] = useState('');
@@ -162,11 +162,34 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/30 p-1">
+      <div className="grid grid-cols-4 gap-1 rounded-xl bg-black/30 p-1">
         <button type="button" onClick={() => setTab('activity')} className={`rounded-lg py-2 text-[10px] font-bold ${tab === 'activity' ? 'bg-amber-400 text-black' : 'text-gray-300'}`}><Heart className="mx-auto mb-1 h-4 w-4" /> Activity</button>
+        <button type="button" onClick={() => setTab('orders')} className={`rounded-lg py-2 text-[10px] font-bold ${tab === 'orders' ? 'bg-amber-400 text-black' : 'text-gray-300'}`}><Package className="mx-auto mb-1 h-4 w-4" /> Orders</button>
         <button type="button" onClick={() => setTab('payments')} className={`rounded-lg py-2 text-[10px] font-bold ${tab === 'payments' ? 'bg-amber-400 text-black' : 'text-gray-300'}`}><CreditCard className="mx-auto mb-1 h-4 w-4" /> Payments</button>
         <button type="button" onClick={() => setTab('settings')} className={`rounded-lg py-2 text-[10px] font-bold ${tab === 'settings' ? 'bg-amber-400 text-black' : 'text-gray-300'}`}><Languages className="mx-auto mb-1 h-4 w-4" /> Settings</button>
       </div>
+
+      {tab === 'orders' && <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <h4 className="text-xs font-bold text-white">Your orders ({customerOrders.length})</h4>
+          <button type="button" onClick={onOpenOrders} className="text-[11px] text-amber-200">Full order details</button>
+        </div>
+        {customerOrders.length ? customerOrders.map((order) => (
+          <article key={order.id} className="rounded-xl border border-white/10 bg-black/20 p-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold text-white">{order.orderNumber}</p>
+                <p className="mt-1 text-[10px] text-gray-400">{new Date(order.createdAt).toLocaleString('en-IN')}</p>
+              </div>
+              <strong className="shrink-0 text-sm text-amber-200">₹{order.total.toLocaleString('en-IN')}</strong>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2 text-[10px]">
+              <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-emerald-200">Order: {order.orderStatus || 'Processing'}</span>
+              <span className="rounded-full bg-white/5 px-2 py-1 text-gray-300">Payment: {order.paymentStatus || 'Pending'}</span>
+            </div>
+          </article>
+        )) : <p className="rounded-xl bg-black/20 p-4 text-center text-xs text-gray-400">No orders yet. Your confirmed orders will appear here.</p>}
+      </div>}
 
       {tab === 'activity' && <div className="space-y-2">
         <div className="flex items-center justify-between">
