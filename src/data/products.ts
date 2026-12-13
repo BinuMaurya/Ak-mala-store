@@ -12,11 +12,9 @@ export const products: Product[] = [
     discountPercent: 29,
     rating: 4.8,
     reviewsCount: 125,
-    image: 'https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=800&auto=format&fit=crop&q=80',
+    image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876550/IMG-20261209-WA0012.jpg',
     galleryImages: [
-      'https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1582794543139-8ac9cb0f7b11?w=800&auto=format&fit=crop&q=80'
+      'https://res.cloudinary.com/thau92tz/image/upload/v1796876550/IMG-20261209-WA0012.jpg'
     ],
     tags: ['Best Seller', 'Ganpati Special'],
     flowers: ['Dutch Red Rose', 'Madurai White Mogra', 'Gold Zari Beads'],
@@ -46,8 +44,7 @@ export const products: Product[] = [
     reviewsCount: 213,
     image: 'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?w=800&auto=format&fit=crop&q=80',
     galleryImages: [
-      'https://images.unsplash.com/photo-1518895949257-7621c3c786d7?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=800&auto=format&fit=crop&q=80'
+      'https://res.cloudinary.com/thau92tz/image/upload/v1796876554/IMG-20261209-WA0024.jpg'
     ],
     tags: ['Best Seller', 'Pure Roses'],
     flowers: ['Velvet Red Dutch Rose', 'Kundan Pearls', 'Brocade Dori'],
@@ -75,10 +72,9 @@ export const products: Product[] = [
     discountPercent: 31,
     rating: 4.7,
     reviewsCount: 96,
-    image: 'https://images.unsplash.com/photo-1508615039623-a25605d2b022?w=800&auto=format&fit=crop&q=80',
+    image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876551/IMG-20261209-WA0016.jpg',
     galleryImages: [
-      'https://images.unsplash.com/photo-1508615039623-a25605d2b022?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800&auto=format&fit=crop&q=80'
+      'https://res.cloudinary.com/thau92tz/image/upload/v1796876551/IMG-20261209-WA0016.jpg'
     ],
     tags: ['Best Seller', 'Traditional'],
     flowers: ['Auspicious Yellow Marigold', 'White Mogra Buds', 'Durva Grass'],
@@ -108,8 +104,7 @@ export const products: Product[] = [
     reviewsCount: 156,
     image: 'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800&auto=format&fit=crop&q=80',
     galleryImages: [
-      'https://images.unsplash.com/photo-1563245372-f21724e3856d?w=800&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=800&auto=format&fit=crop&q=80'
+      'https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0025.jpg'
     ],
     tags: ['Best Seller', 'Festive Pick'],
     flowers: ['Pink Roses', 'White Mogra', 'Golden Marigold', 'Durva'],
