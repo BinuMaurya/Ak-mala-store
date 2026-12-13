@@ -145,6 +145,47 @@ app.get('/api/plugins/status', (_request: Request, response: Response) => {
   });
 });
 
+// Safe connectivity check: never returns database credentials or response payloads.
+app.get('/api/health/database', async (_request: Request, response: Response) => {
+  try {
+    const { url, serviceRoleKey } = getSupabaseCredentials();
+    const parsedUrl = new URL(url);
+    const expectedHost = 'uwkyutbjnhqxfphpxbuv.supabase.co';
+    const result = await fetch(`${url}/rest/v1/store_content?select=id&limit=1`, {
+      headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` },
+      signal: AbortSignal.timeout(10000)
+    });
+    response.status(result.ok ? 200 : 503).json({
+      configured: true,
+      reachable: result.ok,
+      httpStatus: result.status,
+      projectHostMatches: parsedUrl.hostname === expectedHost,
+      issue: result.ok ? null : result.status === 401 || result.status === 403
+        ? 'Database API rejected the server credential.'
+        : result.status === 404
+          ? 'Database API is reachable, but the store_content resource was not found.'
+          : 'Database API returned an unsuccessful response.'
+    });
+  } catch (error) {
+    const cause = error instanceof Error && 'cause' in error
+      ? (error as Error & { cause?: unknown }).cause
+      : undefined;
+    const causeCode = cause && typeof cause === 'object' && 'code' in cause
+      ? String((cause as { code?: unknown }).code).slice(0, 80)
+      : undefined;
+    response.status(503).json({
+      configured: Boolean(process.env.SUPABASE_URL && (process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)),
+      reachable: false,
+      projectHostMatches: (() => {
+        try { return new URL(process.env.SUPABASE_URL || '').hostname === 'uwkyutbjnhqxfphpxbuv.supabase.co'; }
+        catch { return false; }
+      })(),
+      networkErrorName: error instanceof Error ? error.name : 'UnknownError',
+      networkErrorCode: causeCode || null
+    });
+  }
+});
+
 // ==================== STORE ASSISTANT ====================
 app.post('/api/assistant/chat', async (request: Request, response: Response) => {
   response.setHeader('Cache-Control', 'no-store');
@@ -236,6 +277,17 @@ async function supabaseRequest<T>(
       signal: AbortSignal.timeout(10000)
     });
   } catch (error) {
+    const cause = error instanceof Error && 'cause' in error
+      ? (error as Error & { cause?: unknown }).cause
+      : undefined;
+    const causeCode = cause && typeof cause === 'object' && 'code' in cause
+      ? String((cause as { code?: unknown }).code).slice(0, 80)
+      : undefined;
+    console.error('Supabase network request failed:', {
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+      causeName: cause instanceof Error ? cause.name : undefined,
+      causeCode
+    });
     if (error instanceof Error && error.name === 'TimeoutError') {
       throw new GatewayError('Database is taking too long to respond. Please try again in a moment.');
     }
