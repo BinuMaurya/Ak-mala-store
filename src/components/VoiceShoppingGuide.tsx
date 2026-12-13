@@ -59,5 +59,5 @@ export const VoiceShoppingGuide: React.FC = () => {
 
 export const speakProductHindi = (productName: string, description: string, price: number) => {
   const safeDescription = description?.trim() || 'इस माला की पूरी जानकारी वेबसाइट पर उपलब्ध है।';
-  return speakHindi(`आप ${productName} देख रहे हैं। ${safeDescription} इसकी कीमत ${price} रुपये है। पसंद आए तो आप इसे कार्ट में जोड़ सकते हैं।`);
+  return speakHindi(`आप ${productName} देख रहे हैं। ${safeDescription} इसकी कीमत ${price} रुपये है। खास डिलीवरी ऑफर: अगर आपकी कुल खरीदारी 200 रुपये या उससे ज्यादा है, तो 60 रुपये डिलीवरी चार्ज बिल्कुल नहीं लगेगा। यानी आप 60 रुपये बचाएंगे। अगर आप 200 रुपये से कम का ऑर्डर करते हैं, जैसे एक ही माला लेते हैं, तो 60 रुपये डिलीवरी चार्ज लगेगा। और माला देखने के लिए कार्ट में जोड़ें।`);
 };

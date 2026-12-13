@@ -99,6 +99,226 @@ export const initialGalleryItems: MediaItem[] = [
     date: '05 May 2024',
     likes: 420,
     location: 'Nagpur'
+  },
+  {
+    id: 'ak-cloudinary-1',
+    title: 'AK MALA Product Photography 01',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876557/IMG-20261209-WA0029.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876557/IMG-20261209-WA0029.jpg',
+    category: 'ganpati_darshan',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-2',
+    title: 'AK MALA Product Photography 02',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876557/IMG-20261209-WA0028.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876557/IMG-20261209-WA0028.jpg',
+    category: 'customer_photos',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-3',
+    title: 'AK MALA Product Photography 03',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0030.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0030.jpg',
+    category: 'temple_events',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-4',
+    title: 'AK MALA Product Photography 04',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0031.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0031.jpg',
+    category: 'artisan_handcraft',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-5',
+    title: 'AK MALA Product Photography 05',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0025.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0025.jpg',
+    category: 'varmala_wedding',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-6',
+    title: 'AK MALA Product Photography 06',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876555/IMG-20261209-WA0027.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876555/IMG-20261209-WA0027.jpg',
+    category: 'ganpati_darshan',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-7',
+    title: 'AK MALA Product Photography 07',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876554/IMG-20261209-WA0024.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876554/IMG-20261209-WA0024.jpg',
+    category: 'customer_photos',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-8',
+    title: 'AK MALA Product Photography 08',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876553/IMG-20261209-WA0026.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876553/IMG-20261209-WA0026.jpg',
+    category: 'temple_events',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-9',
+    title: 'AK MALA Product Photography 09',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0017.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0017.jpg',
+    category: 'artisan_handcraft',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-10',
+    title: 'AK MALA Product Photography 10',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0018.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0018.jpg',
+    category: 'varmala_wedding',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-11',
+    title: 'AK MALA Product Photography 11',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0019.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0019.jpg',
+    category: 'ganpati_darshan',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-12',
+    title: 'AK MALA Product Photography 12',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0020.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0020.jpg',
+    category: 'customer_photos',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-13',
+    title: 'AK MALA Product Photography 13',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876551/IMG-20261209-WA0023.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876551/IMG-20261209-WA0023.jpg',
+    category: 'temple_events',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-14',
+    title: 'AK MALA Product Photography 14',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876551/IMG-20261209-WA0016.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876551/IMG-20261209-WA0016.jpg',
+    category: 'artisan_handcraft',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-15',
+    title: 'AK MALA Product Photography 15',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876551/IMG-20261209-WA0022.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876551/IMG-20261209-WA0022.jpg',
+    category: 'varmala_wedding',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-16',
+    title: 'AK MALA Product Photography 16',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876550/IMG-20261209-WA0013.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876550/IMG-20261209-WA0013.jpg',
+    category: 'ganpati_darshan',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-17',
+    title: 'AK MALA Product Photography 17',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876550/IMG-20261209-WA0011.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876550/IMG-20261209-WA0011.jpg',
+    category: 'customer_photos',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-18',
+    title: 'AK MALA Product Photography 18',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876550/IMG-20261209-WA0012.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876550/IMG-20261209-WA0012.jpg',
+    category: 'temple_events',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-19',
+    title: 'AK MALA Product Photography 19',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876550/IMG-20261209-WA0010.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876550/IMG-20261209-WA0010.jpg',
+    category: 'artisan_handcraft',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
+  },
+  {
+    id: 'ak-cloudinary-20',
+    title: 'AK MALA Product Photography 20',
+    type: 'image',
+    url: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876550/IMG-20261209-WA0015.jpg',
+    thumbnailUrl: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876550/IMG-20261209-WA0015.jpg',
+    category: 'varmala_wedding',
+    tags: ['AK MALA', 'Product Photo', 'Cloudinary'],
+    date: '10 Dec 2026',
+    likes: 0
   }
 ];
 

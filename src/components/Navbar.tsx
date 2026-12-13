@@ -11,7 +11,6 @@ import {
   ChevronDown,
   Sparkles,
   Flame,
-  BarChart3,
   Sliders,
   Layers,
   Settings
@@ -25,9 +24,9 @@ export const Navbar: React.FC = () => {
     wishlistIds,
     setIsCartOpen,
     setIsCustomBuilderOpen,
-    setIsDashboardOpen,
     setIsAuthOpen,
     setIsAdminOpen,
+    setIsDashboardOpen,
     isOwner,
     siteAssets,
     user,
@@ -196,11 +195,8 @@ export const Navbar: React.FC = () => {
           <div className="flex items-center gap-2 sm:gap-4">
             {/* Wishlist Button */}
             {isOfferActive(siteAssets) && <button
-              onClick={() => {
-                const el = document.getElementById('bestsellers-section');
-                if (el) el.scrollIntoView({ behavior: 'smooth' });
-              }}
-              title="Sacred Wishlist"
+              onClick={() => setIsAuthOpen(true)}
+              title="Open wishlist in your customer account"
               className="relative p-2.5 rounded-2xl bg-black/30 border border-[#D4AF37]/25 text-amber-200 hover:text-white hover:border-[#D4AF37] transition-all cursor-pointer"
             >
               <Heart className="w-5 h-5" />
@@ -354,23 +350,24 @@ export const Navbar: React.FC = () => {
               <span>1,000+ Gallery</span>
             </button>
 
-            <button
-              onClick={() => setIsDashboardOpen(true)}
-              className="hover:text-[#E5C158] transition-colors cursor-pointer flex items-center gap-1 text-emerald-400"
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              <span>Seller Dashboard</span>
-            </button>
-
-            {isOwner && (
-                <button
-                  onClick={() => setIsAdminOpen(true)}
-                  className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/50 hover:bg-amber-500/25 text-[#E5C158] font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-                  title="Open Site CMS to change murti, photos, videos, and offers"
-                >
-                  <Settings className="w-3.5 h-3.5" />
-                  <span>Admin Studio</span>
-                </button>
+            {isOwner ? (
+              <button
+                onClick={() => setIsAdminOpen(true)}
+                className="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/50 hover:bg-amber-500/25 text-[#E5C158] font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+                title="Open Site CMS to change products, media, reviews, and offers"
+              >
+                <Settings className="w-3.5 h-3.5" />
+                <span>Admin Studio</span>
+              </button>
+            ) : (
+              <button
+                onClick={() => setIsDashboardOpen(true)}
+                className="px-2.5 py-1 rounded-full bg-white/5 border border-amber-400/30 hover:bg-amber-500/10 text-amber-200 font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                title="Owner login with password and authenticator verification"
+              >
+                <Crown className="w-3.5 h-3.5" />
+                <span>Owner Login</span>
+              </button>
             )}
           </div>
 
@@ -431,16 +428,7 @@ export const Navbar: React.FC = () => {
             >
               ✨ {t('navCustomMala')}
             </button>
-            <button
-              onClick={() => {
-                setIsDashboardOpen(true);
-                setMobileMenuOpen(false);
-              }}
-              className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-left text-emerald-400"
-            >
-              📊 Seller Dashboard
-            </button>
-            {isOwner && (
+            {isOwner ? (
               <button
                 onClick={() => {
                   setIsAdminOpen(true);
@@ -449,6 +437,16 @@ export const Navbar: React.FC = () => {
                 className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50 text-left text-[#E5C158] font-bold"
               >
                 ⚙️ Admin Studio
+              </button>
+            ) : (
+              <button
+                onClick={() => {
+                  setIsDashboardOpen(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="p-2.5 rounded-xl bg-white/5 border border-amber-400/30 text-left text-amber-200 font-semibold"
+              >
+                👑 Owner Login
               </button>
             )}
           </div>

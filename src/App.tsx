@@ -4,10 +4,8 @@ import { AnnouncementBar } from './components/AnnouncementBar';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { MobileBottomNav } from './components/MobileBottomNav';
-import { Sparkles, BarChart3 } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { AnalyticsConsentNotice } from './components/AnalyticsConsentNotice';
-import { StoreAssistant } from './components/StoreAssistant';
-import { VoiceShoppingGuide } from './components/VoiceShoppingGuide';
 
 // Lazy loading all major homepage sections & heavy components
 const Hero = lazy(() =>
@@ -77,23 +75,12 @@ const DevotionalFallback: React.FC<{ label?: string }> = ({ label = 'Loading Sac
 );
 
 const MainContent: React.FC = () => {
-  const { notification, setIsDashboardOpen, setIsAuthOpen } = useApp();
+  const { notification } = useApp();
   const [orderHistoryOpen, setOrderHistoryOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-[#030712] text-gray-100 flex flex-col font-sans selection:bg-[#D4AF37]/30 selection:text-[#E5C158] relative">
       
-      <div className="fixed bottom-20 lg:bottom-6 right-4 z-40">
-        <button
-          onClick={() => setIsDashboardOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black/85 text-xs font-bold text-[#E5C158] hover:bg-white/10 transition-all border border-amber-500/30 cursor-pointer"
-          title="Unlock the seller dashboard with your admin code"
-        >
-          <BarChart3 className="w-3.5 h-3.5" />
-          <span>Seller Dashboard</span>
-        </button>
-      </div>
-
       {/* Global Toast Notification */}
       {notification && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-[#0b1222] border border-[#D4AF37] text-amber-200 text-xs font-semibold shadow-[0_10px_35px_rgba(0,0,0,0.8),0_0_20px_rgba(212,175,55,0.3)] backdrop-blur-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-4 duration-300">
@@ -115,44 +102,15 @@ const MainContent: React.FC = () => {
           <Hero />
         </Suspense>
 
-        {/* Explore By Category */}
-        <Suspense fallback={<DevotionalFallback label="Loading Sacred Categories..." />}>
-          <CategoryExplorer />
-        </Suspense>
-
-        {/* Best Sellers Grid & Product Cards */}
-        <Suspense fallback={<DevotionalFallback label="Loading Best Sellers..." />}>
+        {/* Clean shopping flow: products first, then categories, then essential trust points */}
+        <Suspense fallback={<DevotionalFallback label="Loading collections..." />}>
           <BestSellers />
         </Suspense>
-
-        {/* 4-Column Trust Badges Bar */}
-        <Suspense fallback={<DevotionalFallback label="Loading Trust Standards..." />}>
+        <Suspense fallback={<DevotionalFallback label="Loading categories..." />}>
+          <CategoryExplorer />
+        </Suspense>
+        <Suspense fallback={<DevotionalFallback label="Loading store information..." />}>
           <TrustBadges />
-        </Suspense>
-
-        {/* Create Your Own Custom Mala Banner */}
-        <Suspense fallback={<DevotionalFallback label="Loading Custom Mala Studio..." />}>
-          <CustomMalaBanner />
-        </Suspense>
-
-        {/* 4 Bottom Cards: Mala Videos, Customer Reviews, Why Choose AK Mala, Ganpati Special */}
-        <Suspense fallback={<DevotionalFallback label="Loading Community Darshans & Videos..." />}>
-          <BottomGridSection />
-        </Suspense>
-
-        {/* Interactive Custom Mala Studio */}
-        <Suspense fallback={<DevotionalFallback label="Loading Custom Studio Wizard..." />}>
-          <CustomMalaBuilder />
-        </Suspense>
-
-        {/* 1,000+ Media Gallery Section */}
-        <Suspense fallback={<DevotionalFallback label="Loading 1,000+ Devotional Gallery..." />}>
-          <GallerySection />
-        </Suspense>
-
-        {/* Easy Shopping Experience 6 Steps & Sub-Trust Bar */}
-        <Suspense fallback={<DevotionalFallback label="Loading Shopping Guide..." />}>
-          <EasyShoppingExperience />
         </Suspense>
       </main>
 
@@ -161,8 +119,6 @@ const MainContent: React.FC = () => {
 
       {/* Persistent Mobile Bottom Bar */}
       <MobileBottomNav onOpenOrders={() => setOrderHistoryOpen(true)} />
-      <StoreAssistant />
-      <VoiceShoppingGuide />
 
       {/* Interactive Global Modals with Suspense */}
       <Suspense fallback={null}>

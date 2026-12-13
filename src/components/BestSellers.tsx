@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Product } from '../types';
 import { LazyImage } from './common/LazyImage';
+import { speakProductHindi } from './VoiceShoppingGuide';
 import {
   Heart,
   Star,
@@ -27,7 +28,7 @@ export const BestSellers: React.FC = () => {
     reviewSummaries
   } = useApp();
 
-  const [activeSizeMap, setActiveSizeMap] = useState<Record<string, '16"' | '22"' | '28"' | '36"'>>({});
+  const [activeSizeMap, setActiveSizeMap] = useState<Record<string, '4"' | '6"' | '8"' | '10"' | '12"'>>({});
   const [addedItemAnimation, setAddedItemAnimation] = useState<string | null>(null);
 
   const filterTabs = [
@@ -40,18 +41,27 @@ export const BestSellers: React.FC = () => {
     { id: 'wedding', label: 'Varmala Wedding Pairs' },
   ];
 
+  const categoryAliases: Record<string, string[]> = {
+    orchid: ['festive'],
+    tulsi: ['festive'],
+    wedding: ['festive'],
+  };
+  const selectedCategories = categoryAliases[selectedCategory] || [selectedCategory];
   const filteredProducts =
     selectedCategory === 'all'
       ? allProducts
-      : allProducts.filter((p) => p.category === selectedCategory || p.tags.some(tag => tag.toLowerCase().includes(selectedCategory.toLowerCase())));
+      : allProducts.filter((p) =>
+          selectedCategories.includes(p.category) ||
+          p.tags.some((tag) => tag.toLowerCase().includes(selectedCategory.toLowerCase()))
+        );
 
-  const handleSizeSelect = (productId: string, size: '16"' | '22"' | '28"' | '36"') => {
+  const handleSizeSelect = (productId: string, size: '4"' | '6"' | '8"' | '10"' | '12"') => {
     setActiveSizeMap((prev) => ({ ...prev, [productId]: size }));
   };
 
   const handleAddToCart = (product: Product) => {
     if (!product.inStock || (product.stockQuantity !== undefined && product.stockQuantity <= 0)) return;
-    const chosenSize = activeSizeMap[product.id] || product.availableSizes[0]?.size || '22"';
+    const chosenSize = activeSizeMap[product.id] || product.availableSizes[0]?.size || '4"';
     addToCart(product, chosenSize);
     setAddedItemAnimation(product.id);
     setTimeout(() => setAddedItemAnimation(null), 1800);
@@ -98,6 +108,17 @@ export const BestSellers: React.FC = () => {
         </div>
 
         {/* Product Cards Grid */}
+        {filteredProducts.length === 0 ? (
+          <div className="rounded-2xl border border-amber-500/25 bg-white/5 px-5 py-10 text-center">
+            <p className="font-semibold text-amber-100">Products in this collection are being added.</p>
+            <button
+              onClick={() => setSelectedCategory('all')}
+              className="mt-4 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E5C158] px-5 py-2.5 text-sm font-bold text-black"
+            >
+              View all available malas
+            </button>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {filteredProducts.map((product) => {
             const reviewSummary = reviewSummaries.find((summary) => summary.productId === product.id);
@@ -116,7 +137,7 @@ export const BestSellers: React.FC = () => {
                 className="group relative rounded-3xl bg-[#0a0f1d] border border-[#D4AF37]/25 hover:border-[#E5C158]/70 transition-all duration-300 hover:-translate-y-1.5 shadow-xl hover:shadow-[0_15px_35px_rgba(212,175,55,0.2)] flex flex-col overflow-hidden"
               >
                 {/* Top Image & Overlays */}
-                <div className="relative h-64 overflow-hidden bg-black/40">
+                <div className="relative h-64 overflow-hidden bg-black/40 cursor-zoom-in" role="button" tabIndex={0} aria-label={`View ${product.name}`} onClick={(event) => { if ((event.target as HTMLElement).closest("button")) return; setSelectedProductForDetail(product); speakProductHindi(product.name, `${product.hindiDescription || product.description} उपलब्ध साइज़ 4, 6, 8, 10 और 12 इंच हैं।`, calculatedPrice); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { setSelectedProductForDetail(product); speakProductHindi(product.name, `${product.hindiDescription || product.description} उपलब्ध साइज़ 4, 6, 8, 10 और 12 इंच हैं।`, calculatedPrice); } }}>
                   <LazyImage
                     src={product.image}
                     alt={product.name}
@@ -157,7 +178,7 @@ export const BestSellers: React.FC = () => {
 
                   {/* Quick View Button on Hover */}
                   <button
-                    onClick={() => setSelectedProductForDetail(product)}
+                    onClick={() => { setSelectedProductForDetail(product); speakProductHindi(product.name, `${product.hindiDescription || product.description} उपलब्ध साइज़ 4, 6, 8, 10 और 12 इंच हैं। रंग और सामग्री की जानकारी प्रोडक्ट विवरण में दी गई है।`, product.price); }}
                     className="absolute bottom-3 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-xl bg-black/80 hover:bg-black border border-[#D4AF37]/50 text-amber-200 text-xs font-semibold backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 cursor-pointer shadow-lg"
                   >
                     <Eye className="w-3.5 h-3.5" />
@@ -184,7 +205,7 @@ export const BestSellers: React.FC = () => {
                   {/* Title & Flora Subtitle */}
                   <div>
                     <h3
-                      onClick={() => setSelectedProductForDetail(product)}
+                      onClick={() => { setSelectedProductForDetail(product); speakProductHindi(product.name, `${product.hindiDescription || product.description} उपलब्ध साइज़ 4, 6, 8, 10 और 12 इंच हैं।`, calculatedPrice); }}
                       className="font-semibold text-sm text-gray-100 group-hover:text-amber-300 transition-colors line-clamp-1 cursor-pointer"
                     >
                       {product.name}
@@ -230,13 +251,9 @@ export const BestSellers: React.FC = () => {
                         <span className="text-lg font-black text-[#F3E5AB]">
                           ₹{calculatedPrice}
                         </span>
-                        <span className="text-xs text-gray-500 line-through">
-                          ₹{calculatedOriginal}
-                        </span>
+                        {product.discountPercent > 0 && <span className="text-xs text-gray-500 line-through">₹{calculatedOriginal}</span>}
                       </div>
-                      <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                        {product.discountPercent}% OFF
-                      </span>
+                      {product.discountPercent > 0 && <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">{product.discountPercent}% OFF</span>}
                     </div>
 
                     <button
@@ -266,6 +283,7 @@ export const BestSellers: React.FC = () => {
             );
           })}
         </div>
+        )}
 
       </div>
     </section>

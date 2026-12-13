@@ -359,6 +359,18 @@ function GaneshaShrine({ textureUrl, primaryColor, secondaryColor }: ShrineProps
         ))}
       </group>
 
+      {/* Animated celestial orbit rings: layered depth behind the darshan frame */}
+      <group position={[0, 0.22, -0.32]}>
+        <mesh rotation={[Math.PI / 2.8, 0.12, 0]}>
+          <torusGeometry args={[1.92, 0.012, 8, 96]} />
+          <meshBasicMaterial color="#d8b45a" transparent opacity={0.58} />
+        </mesh>
+        <mesh rotation={[Math.PI / 2.8, -0.12, Math.PI / 2]}>
+          <torusGeometry args={[2.08, 0.008, 8, 96]} />
+          <meshBasicMaterial color="#fff0bd" transparent opacity={0.34} />
+        </mesh>
+      </group>
+
       {/* 3D Interactive Floral Mala & Brass Aarti Diyas */}
       <Dynamic3DMala primaryColor={primaryColor} secondaryColor={secondaryColor} />
       <BrassDiya position={[-1.48, -1.32, 0.42]} />
@@ -572,9 +584,9 @@ export const GaneshaViewer: React.FC<GaneshaViewerProps> = ({
   return (
     <div className="flex flex-col w-full">
       {/* 3D WebGL Canvas Container */}
-      <div className="relative w-full h-[360px] sm:h-[420px] lg:h-[530px] flex items-center justify-center select-none overflow-hidden rounded-3xl border-2 border-[#D4AF37]/40 bg-radial from-[#151c2e] via-[#090d16] to-[#030712] shadow-2xl">
+      <div className="ak-ganesha-stage relative w-full h-[360px] sm:h-[420px] lg:h-[530px] flex items-center justify-center select-none overflow-hidden rounded-3xl border-2 border-[#D4AF37]/40 shadow-2xl">
         {/* Divine Background Radial Glow */}
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_35%,rgba(212,175,55,0.22)_0%,rgba(0,0,0,0)_70%)] pointer-events-none" />
+        <div className="ak-stage-aura absolute inset-0 pointer-events-none" />
 
         <GaneshaCanvasErrorBoundary fallback={<StaticMurtiFallback imageUrl={murtiTextureUrl} />}>
           <Suspense fallback={<TextureLoadingScreen />}>

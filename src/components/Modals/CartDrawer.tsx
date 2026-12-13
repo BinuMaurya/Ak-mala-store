@@ -80,15 +80,15 @@ export const CartDrawer: React.FC = () => {
         {/* Free Shipping Progress Indicator */}
         <div className="bg-amber-500/10 px-4 py-2 border-b border-amber-500/20 text-xs text-amber-200 flex items-center justify-between">
           <span>
-            {subtotal >= (siteAssets.freeDeliveryThreshold ?? 999) ? (
+            {subtotal >= 200 ? (
               <span className="text-emerald-400 font-bold flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" /> FREE Cold-Chain Delivery Unlocked!
+                <CheckCircle2 className="w-3.5 h-3.5" /> FREE DELIVERY! Aapne ₹60 bachaye
               </span>
             ) : (
-              <span>Add ₹{Math.max(0, (siteAssets.freeDeliveryThreshold ?? 999) - subtotal)} more for Free Delivery!</span>
+              <span>₹{Math.max(0, 200 - subtotal)} aur shopping karein, ₹60 delivery bachayein!</span>
             )}
           </span>
-          <span className="font-mono font-bold">₹{siteAssets.freeDeliveryThreshold ?? 999} Target</span>
+          <span className="font-mono font-bold">₹200 Target</span>
         </div>
 
         {/* Items List */}

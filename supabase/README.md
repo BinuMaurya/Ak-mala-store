@@ -22,7 +22,6 @@ media in Supabase. The browser never receives the server-only secret key.
    SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
    SUPABASE_SECRET_KEY=YOUR_SERVER_ONLY_SECRET_KEY
    ADMIN_EMAILS=owner@example.com
-   ADMIN_ACCESS_CODE=YOUR_STRONG_SERVER_ONLY_ADMIN_CODE
    ```
 
    The Vite build uses `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` for browser
@@ -70,12 +69,14 @@ resolved by the store owner before it can be linked.
 Restart `npm run dev` after changing `.env`. The checkout reports a configuration
 error until both Supabase and Razorpay are configured.
 
-`ADMIN_EMAILS` is a comma-separated allowlist of verified owner email
-addresses for Supabase owner sign-in. Alternatively, set `ADMIN_ACCESS_CODE`
-to a strong, server-only secret to unlock the dashboard through
-`/api/admin/unlock`. Keep this code out of `VITE_*` variables and browser
-builds; the server returns it as the dashboard's bearer token after successful
-unlock. Either credential is checked by admin APIs.
+`ADMIN_EMAILS` is the required comma-separated allowlist of owner email
+addresses. The Seller Dashboard now requires Supabase email/password sign-in
+followed by a verified TOTP authenticator factor. Enable TOTP under
+Authentication > MFA in the Supabase project. The first successful owner login
+enrolls an authenticator; later logins require its 6-digit code. Every owner API
+validates the Supabase session's AAL2 assurance level and checks the verified
+email against `ADMIN_EMAILS`. The legacy Admin Code login endpoint is retired;
+do not configure `ADMIN_ACCESS_CODE` or `VITE_ADMIN_CODE`.
 
 Analytics collection is off until a visitor accepts the consent notice. It
 records page/product views and wishlist actions against a random browser ID,
@@ -89,5 +90,5 @@ for payment, order, analytics, owner-dashboard, shared catalog, and signed media
 upload APIs. Catalog changes are stored in Supabase so all visitors see them;
 uploaded images and videos are stored in the `ak-mala-media` public bucket.
 Files are limited to 50 MB. In production, set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
-`SUPABASE_SECRET_KEY`, and either `ADMIN_EMAILS` or `ADMIN_ACCESS_CODE` for
+`SUPABASE_SECRET_KEY`, and `ADMIN_EMAILS` for
 Production, then redeploy.
