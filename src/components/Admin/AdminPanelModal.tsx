@@ -229,7 +229,6 @@ export const AdminPanelModal: React.FC = () => {
     category: 'Aarti'
   });
 
-  if (!isAdminOpen || !isOwner) return null;
 
   // Preset Murti Presets
   const murtiPresets = [
@@ -314,6 +313,8 @@ export const AdminPanelModal: React.FC = () => {
       active = false;
     };
   }, [activeTab, adminAccessToken, showNotification]);
+
+  if (!isAdminOpen || !isOwner) return null;
 
   const moderateReview = async (reviewId: string, status: 'approved' | 'rejected') => {
     setModeratingReviewId(reviewId);
