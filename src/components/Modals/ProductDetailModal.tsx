@@ -93,6 +93,12 @@ export const ProductDetailModal: React.FC = () => {
     };
   }, [selectedProductForDetail?.id, reviews]);
 
+  useEffect(() => {
+    if (selectedProductForDetail?.availableSizes?.length) {
+      setSelectedSize(selectedProductForDetail.availableSizes[0].size);
+    }
+  }, [selectedProductForDetail?.id]);
+
   if (!selectedProductForDetail) return null;
   const product = selectedProductForDetail;
   const images = product.galleryImages && product.galleryImages.length > 0 ? product.galleryImages : [product.image];
