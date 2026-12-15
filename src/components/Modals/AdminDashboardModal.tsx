@@ -133,6 +133,25 @@ function buildWhatsAppMessage(order: DashboardOrder, stage: 'confirm' | 'shipped
   ].join('\n');
 }
 
+const buildSizePricing = (sizesText: string, pricesText: string, basePrice: number): Product['availableSizes'] => {
+  const priceBySize = new Map<string, number>();
+  pricesText.split(',').forEach((entry) => {
+    const separator = entry.lastIndexOf(':');
+    if (separator < 1) return;
+    const sizeKey = entry.slice(0, separator).replace(/[^0-9.]/g, '');
+    const amount = Number(entry.slice(separator + 1).replace(/[^0-9.]/g, ''));
+    if (sizeKey && Number.isFinite(amount) && amount >= 0) priceBySize.set(sizeKey, amount);
+  });
+  return sizesText.split(',').map((value) => value.trim()).filter(Boolean).map((size) => {
+    const absolutePrice = priceBySize.get(size.replace(/[^0-9.]/g, ''));
+    return {
+      size: size as Product['availableSizes'][number]['size'],
+      name: `${size} Standard`,
+      extraPrice: absolutePrice === undefined ? 0 : absolutePrice - basePrice
+    };
+  });
+};
+
 export const AdminDashboardModal: React.FC = () => {
   const {
     isDashboardOpen,
@@ -198,6 +217,7 @@ export const AdminDashboardModal: React.FC = () => {
     sku: '',
     colorsText: '',
     sizesText: '12",22",36"',
+    sizePricesText: '',
     tagsText: 'New Arrival,Handcrafted',
     flowersText: 'Fresh Flowers,Gold Zari',
     hindiName: '',
@@ -220,6 +240,7 @@ export const AdminDashboardModal: React.FC = () => {
     sku: string;
     colorsText: string;
     sizesText: string;
+    sizePricesText: string;
     tagsText: string;
     flowersText: string;
     hindiName: string;
@@ -711,7 +732,7 @@ export const AdminDashboardModal: React.FC = () => {
       colors: newProduct.colorsText.split(',').map((v) => v.trim()).filter(Boolean),
       tags: newProduct.tagsText.split(',').map((v) => v.trim()).filter(Boolean),
       flowers: newProduct.flowersText.split(',').map((v) => v.trim()).filter(Boolean),
-      availableSizes: newProduct.sizesText.split(',').map((value) => value.trim()).filter(Boolean).map((size, index) => ({ size: size as Product['availableSizes'][number]['size'], name: `${size} Standard`, extraPrice: index === 0 ? 0 : 0 })),
+      availableSizes: buildSizePricing(newProduct.sizesText, newProduct.sizePricesText, price),
       hindiName: newProduct.hindiName.trim() || cleanName,
       marathiName: newProduct.marathiName.trim() || cleanName,
       hindiDescription: newProduct.hindiDescription.trim() || newProduct.description.trim(),
@@ -729,7 +750,7 @@ export const AdminDashboardModal: React.FC = () => {
       image: '',
       description: 'Handcrafted fresh sacred mala with royal zari finish.',
       bestForDeity: 'Ganpati Bappa & Temple',
-      sku: '', colorsText: '', sizesText: '12",22",36"', tagsText: 'New Arrival,Handcrafted',
+      sku: '', colorsText: '', sizesText: '12",22",36"', sizePricesText: '', tagsText: 'New Arrival,Handcrafted',
       flowersText: 'Fresh Flowers,Gold Zari', hindiName: '', marathiName: '', hindiDescription: '',
       freshnessHours: 72, fragranceLevel: 'Divine Sacred'
     });
@@ -757,7 +778,7 @@ export const AdminDashboardModal: React.FC = () => {
       bestForDeity: editProductDraft.bestForDeity.trim(),
       sku: editProductDraft.sku.trim() || undefined,
       colors: editProductDraft.colorsText.split(',').map((v) => v.trim()).filter(Boolean),
-      availableSizes: editProductDraft.sizesText.split(',').map((v) => v.trim()).filter(Boolean).map((size) => ({ size: size as Product['availableSizes'][number]['size'], name: `${size} Standard`, extraPrice: 0 })),
+      availableSizes: buildSizePricing(editProductDraft.sizesText, editProductDraft.sizePricesText, price),
       tags: editProductDraft.tagsText.split(',').map((v) => v.trim()).filter(Boolean),
       flowers: editProductDraft.flowersText.split(',').map((v) => v.trim()).filter(Boolean),
       hindiName: editProductDraft.hindiName.trim() || editProductDraft.name.trim(),
@@ -1475,6 +1496,7 @@ export const AdminDashboardModal: React.FC = () => {
                         <input value={newProduct.sku} onChange={(e) => setNewProduct({ ...newProduct, sku: e.target.value })} placeholder="SKU / Product Code" className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
                         <input value={newProduct.colorsText} onChange={(e) => setNewProduct({ ...newProduct, colorsText: e.target.value })} placeholder="Colours (comma separated)" className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
                         <input value={newProduct.sizesText} onChange={(e) => setNewProduct({ ...newProduct, sizesText: e.target.value })} placeholder={'Sizes e.g. 4",6",8"'} className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
+                        <input value={newProduct.sizePricesText} onChange={(e) => setNewProduct({ ...newProduct, sizePricesText: e.target.value })} placeholder={'Size-wise prices e.g. 12:199,22:299,36:499'} className="rounded-xl border border-amber-400/40 bg-black/60 p-2.5 text-xs text-white sm:col-span-2" />
                         <input value={newProduct.tagsText} onChange={(e) => setNewProduct({ ...newProduct, tagsText: e.target.value })} placeholder="Search tags (comma separated)" className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
                         <input value={newProduct.flowersText} onChange={(e) => setNewProduct({ ...newProduct, flowersText: e.target.value })} placeholder="Materials / Flowers" className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
                         <input value={newProduct.hindiName} onChange={(e) => setNewProduct({ ...newProduct, hindiName: e.target.value })} placeholder="Hindi Product Name" className="rounded-xl border border-white/15 bg-black/60 p-2.5 text-xs text-white" />
@@ -1641,6 +1663,7 @@ export const AdminDashboardModal: React.FC = () => {
                               <input value={editProductDraft.sku} onChange={(e) => setEditProductDraft({ ...editProductDraft, sku: e.target.value })} placeholder="SKU" className="rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
                               <input value={editProductDraft.colorsText} onChange={(e) => setEditProductDraft({ ...editProductDraft, colorsText: e.target.value })} placeholder="Colours, comma separated" className="rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
                               <input value={editProductDraft.sizesText} onChange={(e) => setEditProductDraft({ ...editProductDraft, sizesText: e.target.value })} placeholder="Sizes e.g. 4,6,8 inch" className="col-span-2 rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
+                              <input value={editProductDraft.sizePricesText} onChange={(e) => setEditProductDraft({ ...editProductDraft, sizePricesText: e.target.value })} placeholder="Size-wise prices e.g. 12:199,22:299,36:499" className="col-span-2 rounded-lg border border-amber-400/40 bg-black/60 p-2 text-white" />
                               <input value={editProductDraft.tagsText} onChange={(e) => setEditProductDraft({ ...editProductDraft, tagsText: e.target.value })} placeholder="Tags" className="col-span-2 rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
                               <input value={editProductDraft.flowersText} onChange={(e) => setEditProductDraft({ ...editProductDraft, flowersText: e.target.value })} placeholder="Materials / Flowers" className="col-span-2 rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
                               <input value={editProductDraft.bestForDeity} onChange={(e) => setEditProductDraft({ ...editProductDraft, bestForDeity: e.target.value })} placeholder="Best for deity" className="col-span-2 rounded-lg border border-white/15 bg-black/60 p-2 text-white" />
@@ -1700,6 +1723,7 @@ export const AdminDashboardModal: React.FC = () => {
                                   sku: product.sku || '',
                                   colorsText: (product.colors || []).join(', '),
                                   sizesText: product.availableSizes.map((size) => size.size).join(','),
+                                  sizePricesText: product.availableSizes.map((size) => `${size.size.replace(/[^0-9.]/g, '')}:${product.price + size.extraPrice}`).join(','),
                                   tagsText: product.tags.join(', '),
                                   flowersText: product.flowers.join(', '),
                                   hindiName: product.hindiName,
