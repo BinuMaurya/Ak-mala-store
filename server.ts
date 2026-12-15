@@ -1949,9 +1949,30 @@ if (process.env.VERCEL !== '1') {
   });
 } else {
   const publicPath = path.resolve('public');
-  app.use(express.static(publicPath));
-  app.get('*', (_request: Request, response: Response) => {
-    response.sendFile(path.join(publicPath, 'index.html'));
+
+  // Keep the SPA entry point fresh so it never references chunks from an older
+  // deployment. Vite's fingerprinted assets can safely be cached indefinitely.
+  app.use(express.static(publicPath, {
+    setHeaders(response, filePath) {
+      if (path.basename(filePath) === 'index.html') {
+        response.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
+      } else if (filePath.includes(`${path.sep}_vercel${path.sep}`)) {
+        response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+    }
+  }));
+
+  // Only serve the SPA shell for browser page routes. A missing JS/CSS asset
+  // must return 404, not index.html (which causes a module MIME-type error).
+  app.get('*', (request: Request, response: Response, next) => {
+    if (request.path.startsWith('/api/') || path.extname(request.path)) {
+      response.status(404).end();
+      return;
+    }
+    response.setHeader('Cache-Control', 'no-store, max-age=0, must-revalidate');
+    response.sendFile(path.join(publicPath, 'index.html'), (error) => {
+      if (error) next(error);
+    });
   });
 }
 
