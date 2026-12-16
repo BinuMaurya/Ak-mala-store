@@ -86,14 +86,27 @@ function loadRazorpayScript(): Promise<void> {
 }
 
 async function postJson<T>(url: string, data: unknown, accessToken?: string): Promise<T> {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {})
-    },
-    body: JSON.stringify(data)
-  });
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 25000);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {})
+      },
+      body: JSON.stringify(data),
+      signal: controller.signal
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('Payment server did not respond within 25 seconds. No payment was started. Please check your connection and try again.');
+    }
+    throw new Error('Could not connect to the payment server. No payment was started. Please try again.');
+  } finally {
+    window.clearTimeout(timeout);
+  }
   const result = (await response.json()) as T & { error?: string };
   if (!response.ok) {
     throw new Error(result.error || 'Payment could not be started. Please try again.');
