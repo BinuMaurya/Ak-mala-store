@@ -395,7 +395,7 @@ export const AuthOtpModal: React.FC<AuthOtpModalProps> = ({ onOpenOrders }) => {
                 <p className="text-center text-xs text-gray-400">
                   Enter the verification code sent to {method === 'email' ? email : normalizedPhone()}. You may enter 6–8 digits.
                 </p>
-                <input inputMode="numeric" required value={otp} onChange={(event) => setOtp(event.target.value)} placeholder="Enter OTP" maxLength={8} pattern="[0-9]{6,8}" autoComplete="one-time-code" className="w-full rounded-xl border border-amber-400/50 bg-black/60 p-3 text-center font-mono text-base text-white" />
+                <input inputMode="numeric" required value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="Enter 8-digit OTP" maxLength={8} pattern="[0-9]{6,8}" autoComplete="one-time-code" className="w-full min-w-0 rounded-xl border border-amber-400/50 bg-black/60 px-3 py-4 text-center font-mono text-lg tracking-[0.3em] text-white" />
                 <button disabled={isLoading} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 py-3 text-xs font-extrabold uppercase text-white disabled:opacity-50">
                   {isLoading ? 'Verifying…' : 'Verify code'} <KeyRound className="h-4 w-4" />
                 </button>
