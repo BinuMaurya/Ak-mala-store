@@ -205,6 +205,19 @@ export const OrderTrackerModal: React.FC = () => {
             </div>
           )}
         </div>
+
+        <div className="border-t border-white/10 bg-[#060a14] p-4">
+          <button
+            type="button"
+            onClick={() => {
+              setIsTrackerOpen(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="w-full rounded-xl border border-[#D4AF37]/60 bg-gradient-to-r from-[#8B6418] to-[#D4AF37] px-4 py-3 text-xs font-extrabold uppercase tracking-wider text-[#080d19] shadow-lg shadow-amber-900/20 transition hover:brightness-110"
+          >
+            Continue Shopping
+          </button>
+        </div>
       </div>
     </div>
   );
