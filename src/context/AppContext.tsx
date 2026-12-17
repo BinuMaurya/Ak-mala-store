@@ -561,9 +561,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsOwnerChecking(false);
 
         if (!authorized && !adminAccessTokenRef.current) {
+          // A password-only Supabase session is AAL1 until the owner completes
+          // the TOTP challenge. Keep the dashboard login modal mounted so the
+          // MFA verification step can finish; no owner data is exposed because
+          // the server still rejects every request until the session reaches AAL2.
           setIsAdminOpen(false);
-          setIsDashboardOpen(false);
-          if (!response.ok) {
+          if (!response.ok && response.status !== 401) {
             console.error('Owner access verification failed:', accessResult.error || response.status);
           }
         }
@@ -572,8 +575,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsSupabaseOwner(false);
         setIsOwnerChecking(false);
         if (!adminAccessTokenRef.current) {
+          // A temporary access-check failure must not unmount the MFA login form.
           setIsAdminOpen(false);
-          setIsDashboardOpen(false);
         }
         console.error('Owner access verification could not reach the server:', error);
       }
