@@ -41,7 +41,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
       }
     })();
     return () => { active = false; };
-  }, [tab, user.id, showNotification]);
+  }, [tab, user?.id, showNotification]);
 
   useEffect(() => {
     if (tab !== 'activity' || !supabase || !user) return;
@@ -65,7 +65,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
       } catch { /* recent activity is optional when offline */ }
     })();
     return () => { active = false; };
-  }, [tab, user.id]);
+  }, [tab, user?.id]);
 
   if (!user) return null;
 
