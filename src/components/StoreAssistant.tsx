@@ -25,9 +25,9 @@ const speakHindi = (text: string) => {
   if (!('speechSynthesis' in window)) return false;
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
-  utter.lang = 'hi-IN';
-  utter.rate = 0.92;
-  utter.pitch = 1;
+  utterance.lang = 'hi-IN';
+  utterance.rate = 0.92;
+  utterance.pitch = 1;
   window.speechSynthesis.speak(utterance);
   return true;
 };
