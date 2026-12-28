@@ -452,7 +452,7 @@ export const AdminDashboardModal: React.FC = () => {
 
     if (!q) return combined;
     return combined.filter(
-      (item) => item.title.toLowerCase().includes(q) || item.category.toLowerCase().includes(q)
+      (item) => item.title.toLowerCase().includes(q) || (item.category || '').toLowerCase().includes(q)
     );
   }, [galleryItems, videosList, mediaFilter, mediaSearch]);
 
@@ -714,19 +714,9 @@ export const AdminDashboardModal: React.FC = () => {
       reviewsCount: 1,
       image: imageUrl,
       galleryImages: [imageUrl],
-      tags: ['New Arrival', 'Handcrafted'],
-      flowers: ['Fresh Flowers', 'Gold Zari'],
       description: newProduct.description.trim() || 'Handcrafted divine garland with cold-chain delivery.',
-      hindiDescription: newProduct.description.trim() || 'ताज़े फूलों से बनी पवित्र माला।',
-      availableSizes: [
-        { size: '12"', name: '12" Standard', extraPrice: 0 },
-        { size: '22"', name: '22" Temple Idol', extraPrice: 200 },
-        { size: '36"', name: '36" Grand Temple', extraPrice: 500 }
-      ],
-      freshnessHours: 72,
       inStock: stockQuantity > 0,
       stockQuantity,
-      fragranceLevel: 'Strong Sacred',
       bestForDeity: newProduct.bestForDeity.trim() || 'Ganpati Bappa',
       sku: newProduct.sku.trim() || undefined,
       colors: newProduct.colorsText.split(',').map((v) => v.trim()).filter(Boolean),
@@ -1942,7 +1932,7 @@ export const AdminDashboardModal: React.FC = () => {
                         <div className="p-3 flex-1 flex flex-col justify-between gap-2">
                           <div>
                             <p className="truncate text-xs font-bold text-white">{item.title}</p>
-                            <p className="text-[10px] text-gray-400">{item.category.replaceAll('_', ' ')}</p>
+                            <p className="text-[10px] text-gray-400">{(item.category || 'uncategorized').replaceAll('_', ' ')}</p>
                           </div>
                           <div className="flex items-center gap-2 pt-1">
                             {item.kind === 'image' && (
