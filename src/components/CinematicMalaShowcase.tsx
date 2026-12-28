@@ -137,7 +137,7 @@ export const CinematicMalaShowcase: React.FC = () => {
                 <span className="text-xs font-bold tracking-wide text-[#5c2930]">CHOOSE YOUR SIZE</span>
                 <span className="text-xs text-[#97734d]">{size.replace('"', '')} inch</span>
               </div>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-5 gap-2" role="group" aria-label="Choose mala size">
                 {product.availableSizes.map((item) => (
                   <button
                     key={item.size}
@@ -152,10 +152,11 @@ export const CinematicMalaShowcase: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
+            <div className="mt-6 flex flex-wrap items-end justify-between gap-3" aria-live="polite" aria-atomic="true">
               <div>
                 <p className="text-[10px] font-bold tracking-[.16em] text-[#9a794f]">PRICE FOR SELECTED SIZE</p>
                 <p className="mt-1 text-3xl font-bold tabular-nums text-[#5b142a]">{money(price)}</p>
+                <p className="mt-1 text-[10px] text-[#97734d]">Selected size: {size.replace('"', '')} inch</p>
               </div>
               <div className="flex items-center gap-2">
                 <span className={`mb-1 rounded-full px-3 py-1.5 text-[10px] font-bold ${available ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
@@ -184,7 +185,7 @@ export const CinematicMalaShowcase: React.FC = () => {
               <button type="button" onClick={() => go(-1)} className="inline-flex items-center gap-2 rounded-full border border-[#ddc9a6] px-4 py-2.5 text-xs font-bold text-[#6d3a3b] transition hover:bg-white">
                 <ArrowLeft className="h-3.5 w-3.5" /> Previous
               </button>
-              <div className="flex gap-1.5" aria-label="Product navigation">
+              <div className="flex gap-1.5" role="group" aria-label="Choose product design">
                 {products.map((item, index) => (
                   <button key={item.id} type="button" onClick={() => setActiveIndex(index)} aria-label={`Show ${item.name}`} aria-current={safeIndex === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${safeIndex === index ? 'w-7 bg-[#7b1b37]' : 'w-1.5 bg-[#cbb58e] hover:bg-[#98713a]'}`} />
                 ))}
