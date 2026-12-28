@@ -12,7 +12,8 @@ type OrderFilter = 'All' | 'Processing' | 'Shipped' | 'Delivered';
 export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({ isOpen, onClose }) => {
   const {
     orders, customerOrders, isCustomerAccountLoading, user,
-    setIsTrackerOpen, setActiveTrackingId
+    setIsTrackerOpen, setActiveTrackingId,
+    setIsReviewOpen, setReviewProductId, setReviewOrderContext
   } = useApp();
   const [activeTab, setActiveTab] = useState<OrderFilter>('All');
 
@@ -83,9 +84,25 @@ export const OrderHistoryModal: React.FC<OrderHistoryModalProps> = ({ isOpen, on
               </div>
               <div className="flex items-center justify-between border-t border-white/10 pt-2 text-xs">
                 <span className="font-bold text-[#F3E5AB]">₹{order.total.toLocaleString('en-IN')}</span>
-                <button onClick={() => handleTrack(order.orderNumber)} className="flex items-center gap-1 rounded-xl border border-amber-500/40 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-amber-200">
-                  TRACK ORDER <ArrowRight className="h-3 w-3" />
-                </button>
+                <div className="flex gap-2">
+                  {order.orderStatus === 'delivered' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReviewProductId(null);
+                        setReviewOrderContext({ orderNumber: order.orderNumber, phone: order.phone });
+                        onClose();
+                        setIsReviewOpen(true);
+                      }}
+                      className="rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E5C158] px-3 py-1.5 text-[11px] font-bold text-black"
+                    >
+                      Write a review
+                    </button>
+                  )}
+                  <button onClick={() => handleTrack(order.orderNumber)} className="flex items-center gap-1 rounded-xl border border-amber-500/40 bg-white/10 px-3 py-1.5 text-[11px] font-bold text-amber-200">
+                    TRACK ORDER <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
               </div>
             </article>
           )) : filteredOrders.map((order) => (

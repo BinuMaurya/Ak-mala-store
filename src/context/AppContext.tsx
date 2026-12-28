@@ -145,6 +145,8 @@ interface AppContextType {
   setIsReviewOpen: (open: boolean) => void;
   reviewProductId: string | null;
   setReviewProductId: (productId: string | null) => void;
+  reviewOrderContext: { orderNumber: string; phone: string } | null;
+  setReviewOrderContext: (context: { orderNumber: string; phone: string } | null) => void;
   reviews: Review[];
   reviewSummaries: ProductReviewSummary[];
   refreshReviews: () => Promise<void>;
@@ -238,6 +240,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [reviewProductId, setReviewProductId] = useState<string | null>(null);
+  const [reviewOrderContext, setReviewOrderContext] = useState<{ orderNumber: string; phone: string } | null>(null);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isSupabaseOwner, setIsSupabaseOwner] = useState(false);
   const [isOwnerChecking, setIsOwnerChecking] = useState(false);
@@ -898,6 +901,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsReviewOpen,
         reviewProductId,
         setReviewProductId,
+        reviewOrderContext,
+        setReviewOrderContext,
         reviews,
         reviewSummaries,
         refreshReviews,

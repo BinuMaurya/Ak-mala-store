@@ -8,6 +8,7 @@ interface TrackedOrder {
   total: number;
   paymentStatus: string;
   orderStatus: string;
+  reviewable?: boolean;
 }
 
 const orderStages = [
@@ -25,7 +26,10 @@ export const OrderTrackerModal: React.FC = () => {
     orders,
     customerOrders,
     activeTrackingId,
-    setActiveTrackingId
+    setActiveTrackingId,
+    setIsReviewOpen,
+    setReviewProductId,
+    setReviewOrderContext
   } = useApp();
   const [inputOrderId, setInputOrderId] = useState(activeTrackingId);
   const [phone, setPhone] = useState('');
@@ -192,6 +196,20 @@ export const OrderTrackerModal: React.FC = () => {
                 <p className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3 text-center text-xs text-emerald-200">
                   Delivery OTP verified. Your order is complete.
                 </p>
+              )}
+              {trackedOrder.orderStatus === 'delivered' && trackedOrder.reviewable && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReviewProductId(null);
+                    setReviewOrderContext({ orderNumber: trackedOrder.orderNumber, phone: trackingPhone });
+                    setIsTrackerOpen(false);
+                    setIsReviewOpen(true);
+                  }}
+                  className="w-full rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#E5C158] py-3 text-xs font-extrabold uppercase tracking-wider text-black shadow-lg hover:opacity-95"
+                >
+                  Write a review
+                </button>
               )}
               {lookupError && <p role="status" className="text-center text-[11px] text-amber-200">{lookupError}</p>}
               <p className="text-center text-[10px] text-gray-500">Order status refreshes automatically. Live courier GPS is not connected.</p>

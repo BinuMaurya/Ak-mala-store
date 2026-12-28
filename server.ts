@@ -213,7 +213,7 @@ async function supabaseRequest<T>(
 // Owner access = a Supabase session that (1) Supabase validates, (2) belongs to an
 // allow-listed owner email, and (3) reached AAL2 through a TOTP authenticator app.
 // There is no shared-code path: a static code cannot be used as a bearer token.
-async function requireAdmin(request: Request): Promise<void> {
+async function requireAdmin(request: Request): Promise<string> {
   const authorization = request.headers.authorization;
   if (!authorization?.startsWith('Bearer ')) {
     throw new AdminAuthError('Please sign in with the authorized owner account.', 401);
@@ -229,6 +229,7 @@ async function requireAdmin(request: Request): Promise<void> {
   const authenticatedUser = (await response.json()) as { email?: string };
   const verdict = checkOwnerMfaSession(decodeJwtPayload(token), authenticatedUser.email, adminEmails);
   if (!verdict.ok) throw new AdminAuthError(verdict.message, verdict.status);
+  return authenticatedUser.email as string;
 }
 
 function adminErrorStatus(error: unknown, fallback = 400): number {
@@ -1300,7 +1301,7 @@ app.post('/api/orders/track', async (request: Request, response: Response) => {
       return;
     }
     const orders = await supabaseRequest<StoredOrder[]>(
-      `orders?order_number=eq.${encodeURIComponent(orderNumber)}&select=id,order_number,phone,created_at,total,payment_status,order_status&limit=1`,
+      `orders?order_number=eq.${encodeURIComponent(orderNumber)}&select=id,order_number,phone,created_at,total,payment_status,payment_method,order_status,items&limit=1`,
       'GET'
     );
     const order = orders[0];
@@ -1308,13 +1309,26 @@ app.post('/api/orders/track', async (request: Request, response: Response) => {
       response.status(404).json({ error: 'Order not found.' });
       return;
     }
+    // Review status per product for this order only. Comments are never returned here.
+    const orderReviews = await supabaseRequest<Array<Pick<StoredReview, 'product_id' | 'status'>>>(
+      `product_reviews?order_id=eq.${encodeURIComponent(order.id)}&select=product_id,status&order=created_at.asc`,
+      'GET'
+    );
     response.json({
       order: {
         orderNumber: order.order_number,
         createdAt: order.created_at,
         total: order.total,
         paymentStatus: order.payment_status,
-        orderStatus: order.order_status
+        orderStatus: order.order_status,
+        items: (order.items || []).map((item) => ({
+          productId: item.productId,
+          productName: item.productName,
+          selectedSize: item.selectedSize,
+          quantity: item.quantity
+        })),
+        reviewable: checkReviewEligibility(order).ok,
+        reviews: orderReviews.map((review) => ({ productId: review.product_id, status: review.status }))
       }
     });
   } catch (error) {
@@ -1449,6 +1463,39 @@ app.patch('/api/admin/orders/:id/verify-utr', async (request: Request, response:
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Unable to verify UTR.';
     response.status(adminErrorStatus(error)).json({ error: msg });
+  }
+});
+
+// Authorised correction of a delivered order. The database function records an audit row
+// and is the only path that can move a delivered order backwards.
+app.post('/api/admin/orders/:id/correct-delivery', async (request: Request, response: Response) => {
+  try {
+    const actorEmail = await requireAdmin(request);
+    const orderId = request.params.id;
+    if (!isUuid(orderId)) {
+      response.status(400).json({ error: 'Order ID is invalid.' });
+      return;
+    }
+    const body = getRequestBody(request);
+    const newStatus = typeof body.newStatus === 'string' ? body.newStatus : '';
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    if (!['confirmed', 'packed', 'shipped'].includes(newStatus)) {
+      response.status(400).json({ error: 'Choose confirmed, packed or shipped as the corrected status.' });
+      return;
+    }
+    if (reason.length < 10 || reason.length > 500) {
+      response.status(400).json({ error: 'Give a reason of 10 to 500 characters for the correction.' });
+      return;
+    }
+    const corrected = await supabaseRequest<StoredOrder>(
+      'rpc/correct_delivered_order',
+      'POST',
+      { p_order_id: orderId, p_new_status: newStatus, p_reason: reason, p_actor: actorEmail }
+    );
+    response.json({ order: { id: corrected.id, orderNumber: corrected.order_number, orderStatus: corrected.order_status } });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : 'Unable to correct this order.';
+    response.status(adminErrorStatus(error, 400)).json({ error: msg });
   }
 });
 
