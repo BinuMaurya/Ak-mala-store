@@ -17,8 +17,8 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenOrders }
   } = useApp();
 
   return (
-    <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#060a14]/95 backdrop-blur-xl border-t border-[#D4AF37]/30 px-3 py-2">
-      <div className="flex items-center justify-around">
+    <nav aria-label="Mobile store navigation" className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#060a14]/95 backdrop-blur-xl border-t border-[#D4AF37]/30 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+      <div className="mx-auto flex max-w-xl items-center justify-around gap-1">
         
         {/* 1. Home */}
         <button
@@ -26,7 +26,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenOrders }
             window.scrollTo({ top: 0, behavior: 'smooth' });
             setSelectedCategory('all');
           }}
-          className={`flex flex-col items-center gap-1 p-1 cursor-pointer transition-colors ${
+          className={`flex min-h-11 min-w-12 flex-col items-center justify-center gap-1 rounded-xl p-1 cursor-pointer transition-colors ${
             selectedCategory === 'all' ? 'text-[#E5C158]' : 'text-gray-400 hover:text-white'
           }`}
         >
@@ -40,7 +40,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenOrders }
             const el = document.getElementById('bestsellers-section');
             if (el) el.scrollIntoView({ behavior: 'smooth' });
           }}
-          className="flex flex-col items-center gap-1 p-1 text-gray-400 hover:text-white cursor-pointer transition-colors"
+          className="flex min-h-11 min-w-12 flex-col items-center justify-center gap-1 rounded-xl p-1 text-gray-400 hover:text-white cursor-pointer transition-colors"
         >
           <LayoutGrid className="w-5 h-5" />
           <span className="text-[10px] font-medium">Categories</span>
@@ -49,7 +49,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenOrders }
         {/* 3. Wishlist */}
         <button
           onClick={() => setIsAuthOpen(true)}
-          className="relative flex flex-col items-center gap-1 p-1 text-gray-400 hover:text-white cursor-pointer transition-colors"
+          className="relative flex min-h-11 min-w-12 flex-col items-center justify-center gap-1 rounded-xl p-1 text-gray-400 hover:text-white cursor-pointer transition-colors"
         >
           <Heart className="w-5 h-5" />
           {wishlistIds.length > 0 && (
@@ -63,7 +63,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenOrders }
         {/* 4. Cart with quantity badge */}
         <button
           onClick={() => setIsCartOpen(true)}
-          className="relative flex flex-col items-center gap-1 p-1 text-[#E5C158] cursor-pointer transition-colors"
+          className="relative flex min-h-11 min-w-12 flex-col items-center justify-center gap-1 rounded-xl p-1 text-[#E5C158] cursor-pointer transition-colors"
         >
           <ShoppingBag className="w-5 h-5" />
           {cartCount > 0 && (
@@ -77,13 +77,13 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ onOpenOrders }
         {/* 5. Account */}
         <button
           onClick={() => setIsAuthOpen(true)}
-          className="flex flex-col items-center gap-1 p-1 text-gray-400 hover:text-white cursor-pointer transition-colors"
+          className="flex min-h-11 min-w-12 flex-col items-center justify-center gap-1 rounded-xl p-1 text-gray-400 hover:text-white cursor-pointer transition-colors"
         >
           <User className="w-5 h-5" />
           <span className="text-[10px] font-medium">Account</span>
         </button>
 
       </div>
-    </div>
+    </nav>
   );
 };
