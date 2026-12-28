@@ -1,7 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
 import './CinematicMalaShowcase.css';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
-import { ArrowLeft, ArrowRight, Heart, Maximize2, ShoppingBag, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Heart, Maximize2, ShoppingBag, Sparkles, Volume2 } from 'lucide-react';
+import { speakProductHindi } from './VoiceShoppingGuide';
 import { useApp } from '../context/AppContext';
 import { Product } from '../types';
 
@@ -151,14 +152,24 @@ export const CinematicMalaShowcase: React.FC = () => {
               </div>
             </div>
 
-            <div className="mt-6 flex items-end justify-between gap-4">
+            <div className="mt-6 flex flex-wrap items-end justify-between gap-3">
               <div>
                 <p className="text-[10px] font-bold tracking-[.16em] text-[#9a794f]">PRICE FOR SELECTED SIZE</p>
                 <p className="mt-1 text-3xl font-bold tabular-nums text-[#5b142a]">{money(price)}</p>
               </div>
-              <span className={`mb-1 rounded-full px-3 py-1.5 text-[10px] font-bold ${available ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-                {available ? 'Available' : 'Out of stock'}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className={`mb-1 rounded-full px-3 py-1.5 text-[10px] font-bold ${available ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+                  {available ? 'Available' : 'Out of stock'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => speakProductHindi(product.name, product.hindiDescription || product.description, price)}
+                  className="mb-1 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d9c6a7] bg-white/75 px-3 py-2 text-[11px] font-bold text-[#6d3a3b] transition hover:bg-white"
+                  aria-label={`Listen to details for ${product.name}`}
+                >
+                  <Volume2 className="h-4 w-4" /> Suniye
+                </button>
+              </div>
             </div>
 
             <button
