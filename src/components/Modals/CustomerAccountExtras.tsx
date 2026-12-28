@@ -25,7 +25,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
   const [avatarBusy, setAvatarBusy] = useState(false);
 
   useEffect(() => {
-    if (tab !== 'addresses') return;
+    if (tab !== 'addresses' || !supabase || !user) return;
     let active = true;
     void (async () => {
       try {
@@ -44,7 +44,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
   }, [tab, user.id, showNotification]);
 
   useEffect(() => {
-    if (tab !== 'activity') return;
+    if (tab !== 'activity' || !supabase || !user) return;
     let active = true;
     void (async () => {
       try {
@@ -71,7 +71,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
 
   const savedProducts = allProducts.filter((product) => wishlistIds.includes(product.id));
   const saveName = async () => {
-    if (!name.trim() || !supabase) return;
+    if (!name.trim() || !supabase || !user) return;
     setSaving(true);
     try {
       const { data, error } = await supabase.auth.updateUser({ data: { full_name: name.trim() } });
@@ -95,7 +95,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
   };
 
   const uploadAvatar = async (file?: File) => {
-    if (!file) return;
+    if (!file || !supabase || !user) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
       showNotification('Choose a JPG, PNG or WebP photo under 5 MB.');
       return;
@@ -128,6 +128,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
 
   const savePreferredLanguage = async (nextLanguage: typeof language) => {
     setLanguage(nextLanguage);
+    if (!supabase || !user) return;
     try {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -146,6 +147,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
 
   const saveAddress = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!supabase || !user) return;
     setAddressSaving(true);
     try {
       const { data } = await supabase.auth.getSession();
@@ -171,7 +173,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
   };
 
   const removeAddress = async (id: string) => {
-    if (!window.confirm('Remove this saved delivery address?')) return;
+    if (!window.confirm('Remove this saved delivery address?') || !supabase || !user) return;
     try {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
@@ -196,6 +198,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
 
   const shareProduct = async (product: typeof allProducts[number]) => {
     const recordShare = async () => {
+      if (!supabase || !user) return;
       try {
         const { data } = await supabase.auth.getSession();
         const token = data.session?.access_token;
@@ -354,7 +357,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
         </select>
         <div className="flex gap-2 rounded-lg bg-emerald-500/10 p-3 text-[11px] text-emerald-200"><ShieldCheck className="h-4 w-4 shrink-0" /><span>Your account is protected by verified sign-in. You can sign out securely below.</span></div>
         <button type="button" onClick={async () => {
-          if (!window.confirm('Sign out of AK MALA on all devices?')) return;
+          if (!window.confirm('Sign out of AK MALA on all devices?') || !supabase) return;
           const { error } = await supabase.auth.signOut({ scope: 'global' });
           if (error) showNotification(error.message);
           else showNotification('Signed out from all devices.');
@@ -362,6 +365,7 @@ export const CustomerAccountExtras: React.FC<Props> = ({ onOpenOrders }) => {
         <button type="button" onClick={async () => {
           if (!window.confirm('Submit an account deletion request? Your orders may need to be retained for legal and accounting records.')) return;
           try {
+            if (!supabase) throw new Error('Account service is unavailable.');
             const { data } = await supabase.auth.getSession();
             const token = data.session?.access_token;
             if (!token) throw new Error('Sign in again to request account deletion.');
