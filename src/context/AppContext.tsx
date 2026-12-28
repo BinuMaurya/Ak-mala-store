@@ -851,6 +851,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Wishlist
   const toggleWishlist = (productId: string) => {
+    if (!supabase) {
+      setWishlistIds((prev) => prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]);
+      return;
+    }
     let action: 'add' | 'remove' = 'add';
     setWishlistIds((prev) => {
       const exists = prev.includes(productId);
