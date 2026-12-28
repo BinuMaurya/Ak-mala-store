@@ -14,8 +14,8 @@ const Hero = lazy(() =>
 const CategoryExplorer = lazy(() =>
   import('./components/CategoryExplorer').then((module) => ({ default: module.CategoryExplorer }))
 );
-const BestSellers = lazy(() =>
-  import('./components/BestSellers').then((module) => ({ default: module.BestSellers }))
+const CinematicMalaShowcase = lazy(() =>
+  import('./components/CinematicMalaShowcase').then((module) => ({ default: module.CinematicMalaShowcase }))
 );
 const TrustBadges = lazy(() =>
   import('./components/TrustBadges').then((module) => ({ default: module.TrustBadges }))
@@ -102,9 +102,9 @@ const MainContent: React.FC = () => {
           <Hero />
         </Suspense>
 
-        {/* Clean shopping flow: products first, then categories, then essential trust points */}
-        <Suspense fallback={<DevotionalFallback label="Loading collections..." />}>
-          <BestSellers />
+        {/* Cinematic one-mala-at-a-time product experience */}
+        <Suspense fallback={<DevotionalFallback label="Preparing the mala collection..." />}>
+          <CinematicMalaShowcase />
         </Suspense>
         <Suspense fallback={<DevotionalFallback label="Loading categories..." />}>
           <CategoryExplorer />
