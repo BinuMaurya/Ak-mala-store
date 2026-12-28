@@ -75,7 +75,7 @@ const DevotionalFallback: React.FC<{ label?: string }> = ({ label = 'Loading Sac
 );
 
 const MainContent: React.FC = () => {
-  const { notification } = useApp();
+  const { notification, setIsAuthOpen } = useApp();
   const [orderHistoryOpen, setOrderHistoryOpen] = useState(false);
 
   return (
