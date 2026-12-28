@@ -68,6 +68,9 @@ export const CinematicMalaShowcase: React.FC = () => {
                 initial={reduceMotion ? false : { opacity: 0, scale: 1.06 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.65, ease: [0.2, 0.7, 0.2, 1] }}
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
                 className="h-[360px] w-full object-contain p-5 sm:h-[520px] sm:p-9"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2b0b16]/35 via-transparent to-white/10" />
@@ -84,7 +87,7 @@ export const CinematicMalaShowcase: React.FC = () => {
               </button>
             </div>
             {gallery.length > 1 && (
-              <div className="mt-3 flex justify-center gap-2 sm:mt-4">
+              <div className="mt-3 flex snap-x snap-mandatory justify-start gap-2 overflow-x-auto px-1 pb-1 sm:mt-4 sm:justify-center">
                 {gallery.map((src, index) => (
                   <button
                     key={src}
@@ -92,7 +95,7 @@ export const CinematicMalaShowcase: React.FC = () => {
                     onClick={() => setActiveImage((current) => ({ ...current, [product.id]: src }))}
                     aria-label={`Show product image ${index + 1}`}
                     aria-pressed={image === src}
-                    className={`h-14 w-14 overflow-hidden rounded-xl border-2 bg-white transition sm:h-[68px] sm:w-[68px] ${image === src ? 'border-[#a77a32] shadow-md' : 'border-[#e5d6bd] opacity-70 hover:opacity-100'}`}
+                    className={`h-14 w-14 shrink-0 snap-start overflow-hidden rounded-xl border-2 bg-white transition sm:h-[68px] sm:w-[68px] ${image === src ? 'border-[#a77a32] shadow-md' : 'border-[#e5d6bd] opacity-70 hover:opacity-100'}`}
                   >
                     <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
                   </button>
@@ -131,7 +134,7 @@ export const CinematicMalaShowcase: React.FC = () => {
             <div>
               <div className="mb-3 flex items-center justify-between gap-3">
                 <span className="text-xs font-bold tracking-wide text-[#5c2930]">CHOOSE YOUR SIZE</span>
-                <span className="text-xs text-[#97734d]">{size} inch</span>
+                <span className="text-xs text-[#97734d]">{size.replace('"', '')} inch</span>
               </div>
               <div className="grid grid-cols-5 gap-2">
                 {product.availableSizes.map((item) => (
@@ -140,7 +143,7 @@ export const CinematicMalaShowcase: React.FC = () => {
                     type="button"
                     onClick={() => setSelectedSizes((current) => ({ ...current, [product.id]: item.size }))}
                     aria-pressed={size === item.size}
-                    className={`rounded-xl border px-1 py-3 text-xs font-bold transition ${size === item.size ? 'border-[#6c1830] bg-[#6c1830] text-[#fff4d9] shadow-md' : 'border-[#dfceb0] bg-white/70 text-[#6d4d3d] hover:border-[#a87a32]'}`}
+                    className={`min-h-11 rounded-xl border px-1 py-3 text-xs font-bold transition ${size === item.size ? 'border-[#6c1830] bg-[#6c1830] text-[#fff4d9] shadow-md' : 'border-[#dfceb0] bg-white/70 text-[#6d4d3d] hover:border-[#a87a32]'}`}
                   >
                     {item.size.replace('"', '')}"
                   </button>
