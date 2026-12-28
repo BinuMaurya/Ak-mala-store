@@ -866,6 +866,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     void (async () => {
       try {
+        if (!supabase) return;
         const { data } = await supabase.auth.getSession();
         const token = data.session?.access_token;
         if (!token) return;
