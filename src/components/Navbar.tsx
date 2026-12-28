@@ -68,7 +68,7 @@ export const Navbar: React.FC = () => {
   return (
     <header className="sticky top-0 z-40 w-full bg-[#070b14]/90 backdrop-blur-xl border-b border-[#D4AF37]/20 transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20 gap-3 lg:gap-6">
+        <div className="flex h-20 items-center justify-between gap-2 sm:gap-3 lg:gap-6">
           {/* 1. Mobile Menu Button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -85,23 +85,23 @@ export const Navbar: React.FC = () => {
             }}
             className="flex items-center gap-3 cursor-pointer group select-none"
           >
-            <div className="relative flex items-center justify-center w-11 h-11 rounded-2xl bg-gradient-to-br from-[#2a1b05] via-[#4a320a] to-[#1a1103] border-2 border-[#D4AF37] shadow-[0_0_15px_rgba(212,175,55,0.35)] group-hover:scale-105 transition-transform duration-300">
+            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 sm:rounded-2xl bg-gradient-to-br from-[#2a1b05] via-[#4a320a] to-[#1a1103] border-2 border-[#D4AF37] shadow-[0_0_15px_rgba(212,175,55,0.35)] group-hover:scale-105 transition-transform duration-300">
               <Crown className="w-6 h-6 text-[#E5C158] drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]" />
               <div className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-amber-400 border-2 border-black flex items-center justify-center">
                 <span className="w-1.5 h-1.5 rounded-full bg-red-600 animate-ping" />
               </div>
             </div>
 
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5">
-                <span className="font-cinzel text-xl sm:text-2xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-[#FFF4D0] via-[#E5C158] to-[#D4AF37]">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+                <span className="whitespace-nowrap font-cinzel text-[17px] sm:text-2xl font-black tracking-[.06em] sm:tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-[#FFF4D0] via-[#E5C158] to-[#D4AF37]">
                   AK MALA
                 </span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-gradient-to-r from-amber-500/30 to-amber-700/30 text-amber-300 border border-amber-500/40 tracking-tighter">
+                <span className="max-[390px]:hidden whitespace-nowrap text-[8px] sm:text-[10px] px-1 sm:px-1.5 py-0.2 rounded font-semibold bg-gradient-to-r from-amber-500/30 to-amber-700/30 text-amber-300 border border-amber-500/40 tracking-tighter">
                   ESTD 1994
                 </span>
               </div>
-              <span className="font-playfair italic text-[10px] sm:text-xs text-amber-300/80 tracking-wide">
+              <span className="max-w-full truncate whitespace-nowrap font-playfair italic text-[9px] sm:text-xs text-amber-300/80 tracking-wide">
                 {siteAssets.brandTagline || 'Pure Devotion. Premium Quality.'}
               </span>
             </div>
@@ -192,12 +192,12 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* 4. Action Icons: Wishlist, Cart, User Login */}
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-4">
             {/* Wishlist Button */}
             {isOfferActive(siteAssets) && <button
               onClick={() => setIsAuthOpen(true)}
               title="Open wishlist in your customer account"
-              className="relative p-2.5 rounded-2xl bg-black/30 border border-[#D4AF37]/25 text-amber-200 hover:text-white hover:border-[#D4AF37] transition-all cursor-pointer"
+              className="relative shrink-0 p-2 sm:p-2.5 rounded-2xl bg-black/30 border border-[#D4AF37]/25 text-amber-200 hover:text-white hover:border-[#D4AF37] transition-all cursor-pointer"
             >
               <Heart className="w-5 h-5" />
               {wishlistIds.length > 0 && (
@@ -211,7 +211,7 @@ export const Navbar: React.FC = () => {
             <button
               onClick={() => setIsCartOpen(true)}
               title="Sacred Basket"
-              className="relative flex items-center gap-2 px-3 py-2 rounded-2xl bg-gradient-to-r from-[#211603] to-[#3a2606] border border-[#D4AF37]/50 text-amber-200 hover:border-[#E5C158] transition-all shadow-[0_0_15px_rgba(212,175,55,0.15)] cursor-pointer"
+              className="relative flex shrink-0 items-center gap-1.5 px-2 sm:gap-2 sm:px-3 py-2 rounded-2xl bg-gradient-to-r from-[#211603] to-[#3a2606] border border-[#D4AF37]/50 text-amber-200 hover:border-[#E5C158] transition-all shadow-[0_0_15px_rgba(212,175,55,0.15)] cursor-pointer"
             >
               <div className="relative">
                 <ShoppingBag className="w-5 h-5 text-[#E5C158]" />
@@ -229,7 +229,7 @@ export const Navbar: React.FC = () => {
             {/* User Profile / Devotee Login */}
             <button
               onClick={() => setIsAuthOpen(true)}
-              className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-white/5 border border-white/10 hover:border-[#D4AF37]/50 text-gray-200 text-xs font-medium hover:text-amber-200 transition-all cursor-pointer"
+              className="flex shrink-0 items-center gap-2 px-2 sm:px-3 py-2 rounded-2xl bg-white/5 border border-white/10 hover:border-[#D4AF37]/50 text-gray-200 text-xs font-medium hover:text-amber-200 transition-all cursor-pointer"
             >
               <User className="w-4 h-4 text-[#E5C158]" />
               <span className="hidden md:inline">
