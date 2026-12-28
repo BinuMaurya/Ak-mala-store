@@ -26,9 +26,21 @@
 }
 .ak-cinematic-photo img { filter: drop-shadow(0 22px 24px rgba(53,24,19,.23)); }
 @media (max-width: 640px) {
-  .ak-cinematic-showcase { padding-top: 3.5rem; padding-bottom: 3.5rem; }
-  .ak-cinematic-frame { border-radius: 23px; }
+  .ak-cinematic-showcase {
+    padding-top: 2.25rem;
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    scroll-margin-top: 5.5rem;
+  }
+  .ak-cinematic-frame {
+    gap: 1.25rem;
+    border-radius: 23px;
+    padding: .65rem;
+  }
   .ak-cinematic-photo { border-radius: 17px; }
+  .ak-cinematic-photo img {
+    height: clamp(260px, 82vw, 330px);
+    padding: .75rem;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ak-cinematic-showcase *, .ak-cinematic-showcase *::before, .ak-cinematic-showcase *::after {
