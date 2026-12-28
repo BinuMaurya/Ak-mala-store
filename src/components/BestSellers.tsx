@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Product } from '../types';
+import { Product, MalaSize } from '../types';
 import { LazyImage } from './common/LazyImage';
 import { speakProductHindi } from './VoiceShoppingGuide';
 import {
@@ -55,7 +55,7 @@ export const BestSellers: React.FC = () => {
           p.tags.some((tag) => tag.toLowerCase().includes(selectedCategory.toLowerCase()))
         );
 
-  const handleSizeSelect = (productId: string, size: '4"' | '6"' | '8"' | '10"' | '12"') => {
+  const handleSizeSelect = (productId: string, size: MalaSize) => {
     setActiveSizeMap((prev) => ({ ...prev, [productId]: size }));
   };
 
