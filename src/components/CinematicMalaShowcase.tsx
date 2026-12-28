@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import './CinematicMalaShowcase.css';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { ArrowLeft, ArrowRight, Heart, Maximize2, ShoppingBag, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
