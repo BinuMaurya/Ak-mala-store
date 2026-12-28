@@ -5,11 +5,26 @@ import express, { type Request, type Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
 import { products } from './src/data/products.js';
 import type { StoreContent } from './src/types/index.js';
+import {
+  AdminAuthError,
+  DELIVERY_OTP_MAX_ATTEMPTS,
+  DELIVERY_OTP_TTL_MS,
+  DatabaseConflictError,
+  checkDeliveryOtp,
+  checkOwnerMfaSession,
+  checkReviewEligibility,
+  decodeJwtPayload,
+  generateDeliveryOtp,
+  hashDeliveryOtp,
+  isGenericOrderStatus,
+  isUuid,
+  parseAdminEmails,
+  resolveDeliveryOtpSecret
+} from './src/server/security.js';
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === 'production';
-const ADMIN_ACCESS_CODE = String(process.env.ADMIN_ACCESS_CODE || '').trim();
 const freeDeliveryThreshold = 999;
 const deliveryFee = 99;
 const festivalCouponCode = 'FEST15';
@@ -91,6 +106,7 @@ interface StoredOrder {
   delivery_otp_hash: string | null;
   delivery_otp_expires_at: string | null;
   delivery_otp_attempts: number;
+  delivery_verified_at: string | null;
   created_at: string;
 }
 
@@ -181,6 +197,7 @@ async function supabaseRequest<T>(
   if (!result.ok) {
     const details = await result.text();
     console.error('Supabase request failed:', result.status, details);
+    if (result.status === 409) throw new DatabaseConflictError('Record already exists.');
     throw new GatewayError('Database operation failed.');
   }
   const responseText = await result.text();
@@ -193,34 +210,29 @@ async function supabaseRequest<T>(
 }
 
 // ==================== ADMIN AUTH ====================
+// Owner access = a Supabase session that (1) Supabase validates, (2) belongs to an
+// allow-listed owner email, and (3) reached AAL2 through a TOTP authenticator app.
+// There is no shared-code path: a static code cannot be used as a bearer token.
 async function requireAdmin(request: Request): Promise<void> {
   const authorization = request.headers.authorization;
-  const providedCode = authorization?.startsWith('Bearer ')
-    ? authorization.slice('Bearer '.length).trim()
-    : '';
-  if (ADMIN_ACCESS_CODE && providedCode === ADMIN_ACCESS_CODE) return;
-
   if (!authorization?.startsWith('Bearer ')) {
-    throw new Error('Please sign in with the authorized owner account.');
+    throw new AdminAuthError('Please sign in with the authorized owner account.', 401);
   }
+  const token = authorization.slice('Bearer '.length).trim();
   const { url, anonKey } = getSupabaseCredentials();
-  const adminEmails = (process.env.ADMIN_EMAILS || '')
-    .split(',')
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-
-  if (adminEmails.length === 0) {
-    throw new Error('Owner access is not configured.');
-  }
+  const adminEmails = parseAdminEmails(process.env.ADMIN_EMAILS);
 
   const response = await fetch(`${url}/auth/v1/user`, {
-    headers: { apikey: anonKey, Authorization: authorization }
+    headers: { apikey: anonKey, Authorization: `Bearer ${token}` }
   });
-  if (!response.ok) throw new Error('Your owner sign-in has expired. Please sign in again.');
+  if (!response.ok) throw new AdminAuthError('Your owner sign-in has expired. Please sign in again.', 401);
   const authenticatedUser = (await response.json()) as { email?: string };
-  if (!authenticatedUser.email || !adminEmails.includes(authenticatedUser.email.toLowerCase())) {
-    throw new Error('This account is not authorized to access owner data.');
-  }
+  const verdict = checkOwnerMfaSession(decodeJwtPayload(token), authenticatedUser.email, adminEmails);
+  if (!verdict.ok) throw new AdminAuthError(verdict.message, verdict.status);
+}
+
+function adminErrorStatus(error: unknown, fallback = 400): number {
+  return error instanceof AdminAuthError ? error.status : fallback;
 }
 
 
@@ -535,34 +547,42 @@ async function sendDeliveryOtp(phone: string, orderNumber: string, otp: string):
   }
 }
 
-function hashDeliveryOtp(orderId: string, otp: string): string {
-  const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || 'secret';
-  return crypto.createHmac('sha256', secret).update(`${orderId}:${otp}`).digest('hex');
-}
-
-async function sendAndStoreDeliveryOtp(order: StoredOrder): Promise<StoredOrder> {
-  const otp = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0');
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+// Starts "Out for Delivery": issues a fresh OTP, stores only its keyed hash with an expiry,
+// and sends the code. If the SMS cannot be sent the order is reverted, so the customer is
+// never left with a code they did not receive.
+async function startDeliveryOtp(order: StoredOrder): Promise<StoredOrder> {
+  if (order.order_status === 'delivered') throw new Error('This order is already delivered.');
+  const secret = resolveDeliveryOtpSecret(process.env);
+  const otp = generateDeliveryOtp();
+  const expiresAt = new Date(Date.now() + DELIVERY_OTP_TTL_MS).toISOString();
   const updated = await supabaseRequest<StoredOrder[]>(
-    `orders?id=eq.${encodeURIComponent(order.id)}&select=*`,
+    `orders?id=eq.${encodeURIComponent(order.id)}&order_status=neq.delivered&select=*`,
     'PATCH',
     {
       order_status: 'out_for_delivery',
-      delivery_otp_hash: hashDeliveryOtp(order.id, otp),
+      delivery_otp_hash: hashDeliveryOtp(secret, order.id, otp),
       delivery_otp_expires_at: expiresAt,
       delivery_otp_attempts: 0
     },
     'return=representation'
   );
-  if (updated.length === 0) throw new Error('Order not found.');
-  await sendDeliveryOtp(order.phone, order.order_number, otp);
+  if (updated.length === 0) throw new Error('Order not found, or it is already delivered.');
+  try {
+    await sendDeliveryOtp(order.phone, order.order_number, otp);
+  } catch (error) {
+    await supabaseRequest(
+      `orders?id=eq.${encodeURIComponent(order.id)}`,
+      'PATCH',
+      {
+        order_status: order.order_status,
+        delivery_otp_hash: null,
+        delivery_otp_expires_at: null,
+        delivery_otp_attempts: 0
+      }
+    );
+    throw error;
+  }
   return updated[0];
-}
-
-function isDeliveryOtpValid(orderId: string, otp: string, expectedHash: string): boolean {
-  const submittedHash = Buffer.from(hashDeliveryOtp(orderId, otp), 'hex');
-  const storedHash = Buffer.from(expectedHash, 'hex');
-  return submittedHash.length === storedHash.length && crypto.timingSafeEqual(submittedHash, storedHash);
 }
 
 function withoutDeliveryOtp(order: StoredOrder) {
@@ -680,17 +700,18 @@ function presentReview(review: StoredReview) {
 async function verifyReviewPurchase(orderNumber: string, phone: string, productId: string) {
   const orders = await supabaseRequest<Array<Pick<
     StoredOrder,
-    'id' | 'order_number' | 'phone' | 'email' | 'customer_name' | 'shipping_address' | 'items' | 'payment_method' | 'payment_status'
+    'id' | 'order_number' | 'phone' | 'email' | 'customer_name' | 'shipping_address' | 'items' | 'payment_method' | 'payment_status' | 'order_status'
   >>>(
-    `orders?order_number=eq.${encodeURIComponent(orderNumber)}&select=id,order_number,phone,email,customer_name,shipping_address,items,payment_method,payment_status&limit=1`,
+    `orders?order_number=eq.${encodeURIComponent(orderNumber)}&select=id,order_number,phone,email,customer_name,shipping_address,items,payment_method,payment_status,order_status&limit=1`,
     'GET'
   );
   const order = orders[0];
   if (!order || order.phone.replace(/\D/g, '') !== phone) {
     throw new ReviewVerificationError('Order number and phone do not match a purchase.');
   }
-  if (order.payment_status !== 'paid' && order.payment_method !== 'cod') {
-    throw new ReviewVerificationError('Only confirmed purchases can be reviewed.');
+  const eligibility = checkReviewEligibility(order);
+  if (!eligibility.ok) {
+    throw new ReviewVerificationError(eligibility.message);
   }
   if (!order.items.some((item) => item.productId === productId)) {
     throw new ReviewVerificationError('This product is not on the verified order.');
@@ -850,6 +871,10 @@ app.post('/api/reviews', async (request: Request, response: Response) => {
     );
     response.status(201).json({ review: presentReview(savedReview), pendingApproval: true });
   } catch (error) {
+    if (error instanceof DatabaseConflictError) {
+      response.status(409).json({ error: 'A review has already been submitted for this product and order.' });
+      return;
+    }
     const message = error instanceof Error ? error.message : 'Review could not be submitted.';
     response.status(error instanceof ReviewVerificationError ? 403 : 502).json({ error: message });
   }
@@ -1331,25 +1356,16 @@ app.post('/api/analytics/events', async (request: Request, response: Response) =
 });
 
 // ==================== ADMIN DASHBOARD & ORDERS ====================
-app.post('/api/admin/unlock', (request: Request, response: Response) => {
-  const providedCode = String((request.body as { code?: string } | undefined)?.code || '').trim();
-  if (!ADMIN_ACCESS_CODE) {
-    response.status(500).json({ error: 'ADMIN_ACCESS_CODE server env mein set nahi hai.' });
-    return;
-  }
-  if (!providedCode || providedCode !== ADMIN_ACCESS_CODE) {
-    response.status(401).json({ error: 'Galat admin code.' });
-    return;
-  }
-  response.json({ ok: true, token: ADMIN_ACCESS_CODE });
-});
+// /api/admin/unlock (shared-code exchange) has been removed. Owner access is granted only by
+// Supabase sign-in plus an AAL2 authenticator-app session; see requireAdmin().
 
 app.get('/api/admin/access', async (request: Request, response: Response) => {
   try {
     await requireAdmin(request);
     response.json({ authorized: true });
   } catch (error) {
-    response.status(401).json({ error: 'Unauthorized.' });
+    const message = error instanceof Error ? error.message : 'Unauthorized.';
+    response.status(adminErrorStatus(error, 403)).json({ error: message, authorized: false });
   }
 });
 
@@ -1372,13 +1388,49 @@ app.patch('/api/admin/orders/:id/status', async (request: Request, response: Res
     const body = getRequestBody(request);
     const orderId = request.params.id;
     const orderStatus = body.orderStatus;
+    if (!isUuid(orderId)) {
+      response.status(400).json({ error: 'Order ID is invalid.' });
+      return;
+    }
+
+    if (orderStatus === 'delivered') {
+      // Delivered is set only by POST /api/admin/orders/:id/deliver after OTP verification.
+      response.status(400).json({ error: "Mark delivered only after the customer's delivery OTP is verified." });
+      return;
+    }
 
     if (orderStatus === 'out_for_delivery') {
       const currentOrders = await supabaseRequest<StoredOrder[]>(`orders?id=eq.${encodeURIComponent(orderId)}&select=*`, 'GET');
-      const order = await sendAndStoreDeliveryOtp(currentOrders[0]);
+      if (!currentOrders[0]) {
+        response.status(404).json({ error: 'Order not found.' });
+        return;
+      }
+      const order = await startDeliveryOtp(currentOrders[0]);
       response.json({ order: withoutDeliveryOtp(order), message: 'Delivery OTP sent.' });
       return;
     }
+
+    if (!isGenericOrderStatus(orderStatus)) {
+      response.status(400).json({ error: 'Choose a valid order status.' });
+      return;
+    }
+    const orders = await supabaseRequest<StoredOrder[]>(
+      `orders?id=eq.${encodeURIComponent(orderId)}&order_status=neq.delivered&select=*`,
+      'PATCH',
+      { order_status: orderStatus, delivery_otp_hash: null, delivery_otp_expires_at: null, delivery_otp_attempts: 0 },
+      'return=representation'
+    );
+    if (!orders[0]) {
+      response.status(404).json({ error: 'Order not found, or it is already delivered.' });
+      return;
+    }
+    response.json({ order: withoutDeliveryOtp(orders[0]) });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : 'Unable to update order.';
+    response.status(adminErrorStatus(error)).json({ error: msg });
+  }
+});
+
 app.patch('/api/admin/orders/:id/verify-utr', async (request: Request, response: Response) => {
   try {
     await requireAdmin(request);
@@ -1396,19 +1448,7 @@ app.patch('/api/admin/orders/:id/verify-utr', async (request: Request, response:
     response.json({ order: withoutDeliveryOtp(orders[0]), message: 'UTR payment marked as paid.' });
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Unable to verify UTR.';
-    response.status(400).json({ error: msg });
-  }
-});
-    const orders = await supabaseRequest<StoredOrder[]>(
-      `orders?id=eq.${encodeURIComponent(orderId)}&select=*`,
-      'PATCH',
-      { order_status: orderStatus, delivery_otp_hash: null, delivery_otp_expires_at: null, delivery_otp_attempts: 0 },
-      'return=representation'
-    );
-    response.json({ order: withoutDeliveryOtp(orders[0]) });
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : 'Unable to update order.';
-    response.status(400).json({ error: msg });
+    response.status(adminErrorStatus(error)).json({ error: msg });
   }
 });
 
@@ -1416,26 +1456,96 @@ app.post('/api/admin/orders/:id/deliver', async (request: Request, response: Res
   try {
     await requireAdmin(request);
     const orderId = request.params.id;
+    if (!isUuid(orderId)) {
+      response.status(400).json({ error: 'Order ID is invalid.' });
+      return;
+    }
     const body = getRequestBody(request);
     const code = typeof body.code === 'string' ? body.code.trim() : '';
+    const secret = resolveDeliveryOtpSecret(process.env);
+
     const orders = await supabaseRequest<StoredOrder[]>(`orders?id=eq.${encodeURIComponent(orderId)}&select=*`, 'GET');
     const order = orders[0];
-    if (!order || !order.delivery_otp_hash) {
-      response.status(400).json({ error: 'Active delivery OTP not found.' });
+    if (!order) {
+      response.status(404).json({ error: 'Order not found.' });
       return;
     }
-    if (!isDeliveryOtpValid(order.id, code, order.delivery_otp_hash)) {
-      response.status(400).json({ error: 'Incorrect delivery OTP.' });
+    if (order.order_status !== 'out_for_delivery') {
+      response.status(400).json({ error: 'This order is not out for delivery.' });
       return;
     }
+
+    const verdict = checkDeliveryOtp({
+      secret,
+      orderId: order.id,
+      otp: code,
+      storedHash: order.delivery_otp_hash,
+      expiresAt: order.delivery_otp_expires_at,
+      attempts: order.delivery_otp_attempts,
+      now: Date.now()
+    });
+
+    if (!verdict.ok) {
+      if (verdict.code === 'invalid_format') {
+        response.status(400).json({ error: 'Enter the 6-digit delivery OTP.' });
+      } else if (verdict.code === 'mismatch') {
+        // Count the failed comparison atomically: the update only applies if the attempt
+        // count is still the value this request read, so parallel guesses cannot exceed the cap.
+        const bumped = await supabaseRequest<StoredOrder[]>(
+          `orders?id=eq.${encodeURIComponent(order.id)}&delivery_otp_attempts=eq.${order.delivery_otp_attempts}&select=*`,
+          'PATCH',
+          { delivery_otp_attempts: order.delivery_otp_attempts + 1 },
+          'return=representation'
+        );
+        if (!bumped[0]) {
+          response.status(409).json({ error: 'Please try the delivery OTP again.' });
+          return;
+        }
+        const attemptsLeft = DELIVERY_OTP_MAX_ATTEMPTS - bumped[0].delivery_otp_attempts;
+        if (attemptsLeft <= 0) {
+          response.status(429).json({ error: 'Too many incorrect attempts. Send a new delivery OTP to continue.' });
+        } else {
+          response.status(400).json({ error: `Incorrect delivery OTP. ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} left.` });
+        }
+      } else if (verdict.code === 'locked') {
+        response.status(429).json({ error: 'Too many incorrect attempts. Send a new delivery OTP to continue.' });
+      } else if (verdict.code === 'expired') {
+        response.status(400).json({ error: 'This delivery OTP has expired. Send a new one.' });
+      } else {
+        response.status(400).json({ error: 'No active delivery OTP. Send a new one.' });
+      }
+      return;
+    }
+
+    // Verified: move to Delivered only if the same OTP is still pending. The filter makes a
+    // replayed or concurrent confirmation a no-op.
     const updated = await supabaseRequest<StoredOrder[]>(
-      `orders?id=eq.${encodeURIComponent(order.id)}&select=*`,
+      `orders?id=eq.${encodeURIComponent(order.id)}&order_status=eq.out_for_delivery&delivery_otp_hash=eq.${encodeURIComponent(order.delivery_otp_hash as string)}&select=*`,
       'PATCH',
-      { order_status: 'delivered', delivery_otp_hash: null, delivery_otp_expires_at: null, delivery_otp_attempts: 0 },
+      {
+        order_status: 'delivered',
+        delivery_verified_at: new Date().toISOString(),
+        delivery_otp_hash: null,
+        delivery_otp_expires_at: null,
+        delivery_otp_attempts: 0
+      },
       'return=representation'
     );
+    if (!updated[0]) {
+      response.status(409).json({ error: 'This delivery was already confirmed or the OTP was replaced. Refresh and check the order.' });
+      return;
+    }
     response.json({ order: withoutDeliveryOtp(updated[0]), message: 'Delivery confirmed.' });
   } catch (error) {
+    if (error instanceof AdminAuthError) {
+      response.status(error.status).json({ error: error.message });
+      return;
+    }
+    if (error instanceof Error && error.message.startsWith('Delivery OTP secret is not configured')) {
+      response.status(503).json({ error: error.message });
+      return;
+    }
+    console.error('Delivery confirmation failed:', error instanceof Error ? error.message : error);
     response.status(400).json({ error: 'Unable to confirm delivery.' });
   }
 });

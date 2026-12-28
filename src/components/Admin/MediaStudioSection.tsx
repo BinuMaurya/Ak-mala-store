@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MediaItem, Product, VideoItem } from '../../types';
 import { uploadStoreMedia } from '../../services/mediaStorage';
+import { getOwnerAccessToken } from '../../services/ownerSession';
 import {
   Upload,
   RefreshCw,
@@ -39,7 +40,6 @@ export const MediaStudioSection: React.FC<MediaStudioSectionProps> = ({
   onSwitchTab
 }) => {
   const {
-    adminAccessToken,
     siteAssets,
     updateSiteAssets,
     galleryItems,
@@ -95,7 +95,8 @@ export const MediaStudioSection: React.FC<MediaStudioSectionProps> = ({
       setUploadMediaKind('video');
     }
     setIsUploadingMedia(true);
-    void uploadStoreMedia(file, adminAccessToken)
+    void getOwnerAccessToken()
+      .then((token) => uploadStoreMedia(file, token))
       .then((mediaUrl) => onComplete(mediaUrl, file))
       .catch((error: unknown) => {
         showNotification(error instanceof Error ? error.message : 'Media upload failed.');

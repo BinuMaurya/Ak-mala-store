@@ -36,8 +36,7 @@ export async function uploadStoreMediaWithAdminToken(file: File, adminToken: str
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${adminToken}`,
-      'x-admin-code': adminToken
+      Authorization: `Bearer ${adminToken}`
     },
     body: JSON.stringify({ contentType: file.type, size: file.size })
   });

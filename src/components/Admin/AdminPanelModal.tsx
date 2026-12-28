@@ -4,7 +4,7 @@ import { Product, MediaItem, VideoItem, Review } from '../../types';
 import { MediaGalleryPickerModal } from './MediaGalleryPickerModal';
 import { MediaStudioSection } from './MediaStudioSection';
 import { uploadStoreMedia } from '../../services/mediaStorage';
-import { supabase } from '../../services/supabase';
+import { getOwnerAccessToken } from '../../services/ownerSession';
 import {
   X,
   Settings,
@@ -44,7 +44,6 @@ export const AdminPanelModal: React.FC = () => {
   const {
     isAdminOpen,
     isOwner,
-    adminAccessToken,
     setIsAdminOpen,
     setIsDashboardOpen,
     siteAssets,
@@ -105,7 +104,8 @@ export const AdminPanelModal: React.FC = () => {
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    void uploadStoreMedia(file, adminAccessToken)
+    void getOwnerAccessToken()
+      .then((token) => uploadStoreMedia(file, token))
       .then(onComplete)
       .catch((error: unknown) => {
         showNotification(error instanceof Error ? error.message : 'Media upload failed.');
@@ -289,13 +289,7 @@ export const AdminPanelModal: React.FC = () => {
     let active = true;
     setReviewsError('');
     void (async () => {
-      let token = adminAccessToken;
-      if (!token && supabase) {
-        const { data, error } = await supabase.auth.getSession();
-        if (error) throw error;
-        token = data.session?.access_token || null;
-      }
-      if (!token) throw new Error('Admin access expired. Unlock the owner panel again.');
+      const token = await getOwnerAccessToken();
       const response = await fetch('/api/admin/reviews?status=pending', {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -313,18 +307,12 @@ export const AdminPanelModal: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [activeTab, adminAccessToken, showNotification]);
+  }, [activeTab, showNotification]);
 
   const moderateReview = async (reviewId: string, status: 'approved' | 'rejected') => {
     setModeratingReviewId(reviewId);
     try {
-      let token = adminAccessToken;
-      if (!token && supabase) {
-        const { data, error } = await supabase.auth.getSession();
-        if (error) throw error;
-        token = data.session?.access_token || null;
-      }
-      if (!token) throw new Error('Admin access expired. Unlock the owner panel again.');
+      const token = await getOwnerAccessToken();
       const response = await fetch(`/api/admin/reviews/${encodeURIComponent(reviewId)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

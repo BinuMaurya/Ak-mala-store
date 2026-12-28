@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../services/supabase';
 import { uploadStoreMediaWithAdminToken } from '../../services/mediaStorage';
+import { getOwnerAccessToken } from '../../services/ownerSession';
+import { OwnerMfaGate } from '../Admin/OwnerMfaGate';
 import type { MediaItem, Product } from '../../types';
 import {
   Activity,
@@ -12,7 +14,6 @@ import {
   Film,
   Home,
   ImagePlus,
-  KeyRound,
   Layers,
   LogOut,
   MessageCircle,
@@ -87,8 +88,6 @@ const galleryCategories: MediaItem['category'][] = [
   'artisan_handcraft',
   'varmala_wedding'
 ];
-const ADMIN_SESSION_STORAGE_KEY = 'ak_mala_admin_token';
-const ADMIN_CODE = ((import.meta.env as Record<string, string | undefined>).VITE_ADMIN_CODE ?? '').trim();
 
 function escapeCsv(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
@@ -138,8 +137,7 @@ export const AdminDashboardModal: React.FC = () => {
     isDashboardOpen,
     setIsDashboardOpen,
     setIsAdminOpen,
-    adminAccessToken,
-    setAdminAccessToken,
+    isOwner,
     showNotification,
     allProducts,
     addProduct,
@@ -156,16 +154,6 @@ export const AdminDashboardModal: React.FC = () => {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<SellerTab>('home');
-  const [adminCode, setAdminCode] = useState('');
-  const [localAdminToken, setLocalAdminToken] = useState<string | null>(() => {
-    try {
-      return window.sessionStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
-    } catch {
-      return null;
-    }
-  });
-  const activeToken = adminAccessToken || localAdminToken;
-  const isUnlocked = Boolean(activeToken);
 
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState('');
@@ -248,17 +236,13 @@ export const AdminDashboardModal: React.FC = () => {
   }, [printingOrder]);
 
   useEffect(() => {
-    if (!isDashboardOpen || !activeToken) return;
+    if (!isDashboardOpen || !isOwner) return;
     let cancelled = false;
     setLoading(true);
     setError('');
 
-    void fetch('/api/admin/data', {
-      headers: {
-        Authorization: `Bearer ${activeToken}`,
-        'x-admin-code': activeToken
-      }
-    })
+    void getOwnerAccessToken()
+      .then((token) => fetch('/api/admin/data', { headers: { Authorization: `Bearer ${token}` } }))
       .then(async (response) => {
         const result = (await response.json()) as DashboardData & { error?: string };
         if (!response.ok) throw new Error(result.error || 'Owner data could not be loaded.');
@@ -277,7 +261,7 @@ export const AdminDashboardModal: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [isDashboardOpen, activeToken]);
+  }, [isDashboardOpen, isOwner]);
 
   const metrics = useMemo(() => {
     const events = data?.events || [];
@@ -377,62 +361,15 @@ export const AdminDashboardModal: React.FC = () => {
 
   if (!isDashboardOpen) return null;
 
-  const unlockAdminPanel = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const cleanedCode = adminCode.trim();
-    if (!cleanedCode) {
-      setError('Admin code daalein.');
-      return;
-    }
-
-    setLoading(true);
-    setError('');
-
-    try {
-      const response = await fetch('/api/admin/unlock', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: cleanedCode })
-      });
-
-      if (response.ok) {
-        const result = (await response.json()) as { token?: string };
-        const tokenValue = result.token || cleanedCode;
-        setLocalAdminToken(tokenValue);
-        setAdminAccessToken(tokenValue);
-        setAdminCode('');
-        showNotification('Seller Hub & Admin Studio unlocked!');
-        return;
-      }
-
-      if (ADMIN_CODE && cleanedCode === ADMIN_CODE) {
-        setLocalAdminToken(cleanedCode);
-        setAdminAccessToken(cleanedCode);
-        setAdminCode('');
-        showNotification('Seller Hub & Admin Studio unlocked!');
-        return;
-      }
-
-      const errData = (await response.json().catch(() => ({}))) as { error?: string };
-      throw new Error(errData.error || 'Galat admin code.');
-    } catch (unlockError) {
-      setError(unlockError instanceof Error ? unlockError.message : 'Admin panel unlock nahi ho paya.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const lockAdminPanel = () => {
-    setLocalAdminToken(null);
-    setAdminAccessToken(null);
     setData(null);
     setError('');
     void supabase?.auth.signOut();
   };
 
   const uploadFileToStorage = async (file: File): Promise<string> => {
-    if (!activeToken) throw new Error('Admin session expired. Dobara unlock karein.');
-    return uploadStoreMediaWithAdminToken(file, activeToken);
+    const token = await getOwnerAccessToken();
+    return uploadStoreMediaWithAdminToken(file, token);
   };
 
   const handleMediaFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -648,15 +585,14 @@ export const AdminDashboardModal: React.FC = () => {
   };
 
   const updateStatus = async (order: DashboardOrder, orderStatus: string) => {
-    if (!activeToken) return;
     setUpdatingOrderId(order.id);
     try {
+      const token = await getOwnerAccessToken();
       const response = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}/status`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${activeToken}`,
-          'x-admin-code': activeToken
+          Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({ orderStatus })
       });
@@ -677,15 +613,14 @@ export const AdminDashboardModal: React.FC = () => {
   };
 
   const confirmDelivery = async (order: DashboardOrder) => {
-    if (!activeToken) return;
     setUpdatingOrderId(order.id);
     try {
+      const token = await getOwnerAccessToken();
       const response = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}/deliver`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${activeToken}`,
-          'x-admin-code': activeToken
+          Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({ code: deliveryCodes[order.id] || '' })
       });
@@ -764,7 +699,7 @@ export const AdminDashboardModal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            {isUnlocked && (
+            {isOwner && (
               <>
                 <button
                   type="button"
@@ -798,35 +733,8 @@ export const AdminDashboardModal: React.FC = () => {
           </div>
         </header>
 
-        {!isUnlocked ? (
-          <div className="m-auto w-full max-w-sm space-y-4 p-6">
-            <KeyRound className="mx-auto h-10 w-10 text-amber-300" />
-            <div className="text-center space-y-1">
-              <h4 className="font-cinzel text-base font-bold text-white">Seller Panel Unlock</h4>
-              <p className="text-xs text-gray-300">
-                Apna secret <strong>Admin Code</strong> daalein — isse Seller Hub aur Master CMS Studio dono khul jayenge.
-              </p>
-            </div>
-            <form onSubmit={unlockAdminPanel} className="space-y-3">
-              <input
-                type="password"
-                required
-                value={adminCode}
-                onChange={(event) => setAdminCode(event.target.value)}
-                placeholder="Enter Admin Code"
-                autoComplete="current-password"
-                className="w-full rounded-xl border border-white/20 bg-black/50 p-3 text-sm text-white focus:border-amber-400 focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full rounded-xl bg-gradient-to-r from-fuchsia-600 to-amber-400 p-3 text-sm font-black text-white shadow-lg disabled:opacity-50 cursor-pointer"
-              >
-                {loading ? 'Unlocking…' : 'Unlock Seller Panel'}
-              </button>
-            </form>
-            {error && <p role="alert" className="text-center text-xs text-red-300">{error}</p>}
-          </div>
+        {!isOwner ? (
+          <OwnerMfaGate />
         ) : (
           <div className="flex flex-1 flex-col md:flex-row overflow-hidden">
             {/* Meesho-style Left Sidebar (Desktop) / Horizontal Nav (Mobile) */}

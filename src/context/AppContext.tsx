@@ -20,6 +20,7 @@ import { translations } from '../data/translations';
 import { initialGalleryItems, generate1000GalleryItems } from '../data/gallerySeed';
 import { trackEvent } from '../services/analytics';
 import { supabase } from '../services/supabase';
+import { getOwnerAccessToken } from '../services/ownerSession';
 import { isOfferActive } from '../utils/offers';
 import type { Session } from '@supabase/supabase-js';
 
@@ -157,8 +158,6 @@ interface AppContextType {
   setIsAdminOpen: (open: boolean) => void;
   isOwner: boolean;
   isOwnerChecking: boolean;
-  adminAccessToken: string | null;
-  setAdminAccessToken: (token: string | null) => void;
   isGalleryOpen: boolean;
   setIsGalleryOpen: (open: boolean) => void;
 
@@ -242,29 +241,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isSupabaseOwner, setIsSupabaseOwner] = useState(false);
   const [isOwnerChecking, setIsOwnerChecking] = useState(false);
-  const [adminAccessToken, setAdminAccessTokenState] = useState<string | null>(() => {
-    try {
-      return window.sessionStorage.getItem('ak_mala_admin_token');
-    } catch {
-      return null;
-    }
-  });
-  const adminAccessTokenRef = React.useRef<string | null>(adminAccessToken);
-  adminAccessTokenRef.current = adminAccessToken;
-  const setAdminAccessToken = React.useCallback((token: string | null) => {
-    adminAccessTokenRef.current = token;
-    try {
-      if (token) {
-        window.sessionStorage.setItem('ak_mala_admin_token', token);
-      } else {
-        window.sessionStorage.removeItem('ak_mala_admin_token');
-      }
-    } catch {
-      // ignore storage errors
-    }
-    setAdminAccessTokenState(token);
-  }, []);
-  const isOwner = isSupabaseOwner || Boolean(adminAccessToken);
+  // Owner access is decided only by the server (/api/admin/access): allow-listed email + AAL2 TOTP.
+  // No shared code or admin token is stored in the browser.
+  const isOwner = isSupabaseOwner;
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
 
   // User & Orders
@@ -453,27 +432,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [storeContentReady, isOwner, showNotification]);
 
   useEffect(() => {
-    if (!storeContentReady || (!isOwner && !adminAccessToken)) return;
+    if (!storeContentReady || !isOwner) return;
     const content: StoreContent = { products: allProducts, siteAssets, galleryItems, videosList };
     const timeout = window.setTimeout(() => {
       storeContentSaveQueue.current = storeContentSaveQueue.current
         .catch(() => undefined)
         .then(async () => {
-          let accessToken = adminAccessToken;
-          if (!accessToken && isSupabaseOwner) {
-            if (!supabase) throw new Error('Supabase owner sign-in is not configured.');
-            const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-            if (sessionError) throw sessionError;
-            accessToken = sessionData.session?.access_token || null;
-          }
-          if (!accessToken) throw new Error('Admin access expired. Unlock again to publish changes.');
-
+          const accessToken = await getOwnerAccessToken();
           const response = await fetch('/api/admin/content', {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${accessToken}`,
-              'x-admin-code': accessToken
+              Authorization: `Bearer ${accessToken}`
             },
             body: JSON.stringify({ content })
           });
@@ -487,7 +457,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
     }, 700);
     return () => window.clearTimeout(timeout);
-  }, [storeContentReady, isOwner, adminAccessToken, allProducts, siteAssets, galleryItems, videosList, showNotification]);
+  }, [storeContentReady, isOwner, allProducts, siteAssets, galleryItems, videosList, showNotification]);
 
   useEffect(() => {
     localStorage.setItem('ak_mala_cart', JSON.stringify(cart));
@@ -546,7 +516,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsSupabaseOwner(authorized);
         setIsOwnerChecking(false);
 
-        if (!authorized && !adminAccessTokenRef.current) {
+        if (!authorized) {
           setIsAdminOpen(false);
           setIsDashboardOpen(false);
           if (!response.ok) {
@@ -557,10 +527,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!isActive || currentSequence !== verificationSequence) return;
         setIsSupabaseOwner(false);
         setIsOwnerChecking(false);
-        if (!adminAccessTokenRef.current) {
-          setIsAdminOpen(false);
-          setIsDashboardOpen(false);
-        }
+        setIsAdminOpen(false);
+        setIsDashboardOpen(false);
         console.error('Owner access verification could not reach the server:', error);
       }
     };
@@ -943,8 +911,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsAdminOpen,
         isOwner,
         isOwnerChecking,
-        adminAccessToken,
-        setAdminAccessToken,
         isGalleryOpen,
         setIsGalleryOpen,
         user,

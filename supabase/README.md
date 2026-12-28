@@ -22,7 +22,7 @@ media in Supabase. The browser never receives the server-only secret key.
    SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
    SUPABASE_SECRET_KEY=YOUR_SERVER_ONLY_SECRET_KEY
    ADMIN_EMAILS=owner@example.com
-   ADMIN_ACCESS_CODE=YOUR_STRONG_SERVER_ONLY_ADMIN_CODE
+   DELIVERY_OTP_SECRET=YOUR_LONG_RANDOM_SERVER_ONLY_SECRET
    ```
 
    The Vite build uses `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` for browser
@@ -71,11 +71,14 @@ Restart `npm run dev` after changing `.env`. The checkout reports a configuratio
 error until both Supabase and Razorpay are configured.
 
 `ADMIN_EMAILS` is a comma-separated allowlist of verified owner email
-addresses for Supabase owner sign-in. Alternatively, set `ADMIN_ACCESS_CODE`
-to a strong, server-only secret to unlock the dashboard through
-`/api/admin/unlock`. Keep this code out of `VITE_*` variables and browser
-builds; the server returns it as the dashboard's bearer token after successful
-unlock. Either credential is checked by admin APIs.
+addresses. Owner access requires a Supabase session for one of those emails
+that reached AAL2 through an authenticator-app (TOTP) factor. Enable TOTP
+multi-factor authentication in the Supabase Auth settings before the first
+owner sign-in. A shared admin code is no longer accepted anywhere.
+
+`DELIVERY_OTP_SECRET` is the HMAC key for delivery OTPs (at least 16 characters).
+If it is not set, the server uses `SUPABASE_SECRET_KEY` or the service-role key.
+If none of these is set, delivery verification fails closed.
 
 Analytics collection is off until a visitor accepts the consent notice. It
 records page/product views and wishlist actions against a random browser ID,
@@ -89,5 +92,6 @@ for payment, order, analytics, owner-dashboard, shared catalog, and signed media
 upload APIs. Catalog changes are stored in Supabase so all visitors see them;
 uploaded images and videos are stored in the `ak-mala-media` public bucket.
 Files are limited to 50 MB. In production, set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`,
-`SUPABASE_SECRET_KEY`, and either `ADMIN_EMAILS` or `ADMIN_ACCESS_CODE` for
-Production, then redeploy.
+`SUPABASE_SECRET_KEY`, `ADMIN_EMAILS`, and (recommended) `DELIVERY_OTP_SECRET`
+for Production, then redeploy. Remove `ADMIN_ACCESS_CODE` and `VITE_ADMIN_CODE`
+from every environment after the owner has enrolled an authenticator app.
