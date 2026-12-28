@@ -1,4 +1,4 @@
-import { copyFile, cp, mkdir, rm } from 'node:fs/promises';
+import { cp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +20,8 @@ const build = spawnSync(process.execPath, [viteCli, 'build'], {
 if (build.error) throw build.error;
 if (build.status !== 0) process.exit(build.status ?? 1);
 
-await mkdir(publicDirectory, { recursive: true });
-await mkdir(publicAssetsDirectory, { recursive: true });
-await copyFile(path.join(distDirectory, 'index.html'), path.join(publicDirectory, 'index.html'));
-await cp(path.join(distDirectory, '_vercel'), publicAssetsDirectory, { recursive: true });
+// Publish the complete Vite output, not only the HTML and JS chunks.
+// This includes fingerprinted CSS, favicon, images, fonts, and other public assets.
+// The Express app serves this directory on Vercel (server.ts, VERCEL=1 branch).
+await rm(publicDirectory, { recursive: true, force: true });
+await cp(distDirectory, publicDirectory, { recursive: true });
