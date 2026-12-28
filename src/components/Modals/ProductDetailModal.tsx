@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import type { Review } from '../../types';
+import type { MalaSize, Review } from '../../types';
 import { speakProductHindi } from '../VoiceShoppingGuide';
 import {
   X,
@@ -45,7 +45,7 @@ export const ProductDetailModal: React.FC = () => {
   } = useApp();
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [selectedSize, setSelectedSize] = useState<'4"' | '6"' | '8"' | '10"' | '12"'>('4"');
+  const [selectedSize, setSelectedSize] = useState<MalaSize>('4"');
   const [pincode, setPincode] = useState('380001');
   const [pincodeStatus, setPincodeStatus] = useState<string | null>('₹200 या उससे ज़्यादा की खरीदारी पर ₹60 डिलीवरी मुफ़्त; ₹200 से कम पर ₹60 डिलीवरी चार्ज।');
   const [copiedCoupon, setCopiedCoupon] = useState(false);
@@ -60,6 +60,10 @@ export const ProductDetailModal: React.FC = () => {
       return;
     }
 
+    if (!supabase) {
+      setProductReviews(reviews.filter((review) => review.productId === selectedProductForDetail.id));
+      return;
+    }
     let active = true;
     void (async () => {
       try {
