@@ -28,7 +28,7 @@ export const BestSellers: React.FC = () => {
     reviewSummaries
   } = useApp();
 
-  const [activeSizeMap, setActiveSizeMap] = useState<Record<string, '4"' | '6"' | '8"' | '10"' | '12"'>>({});
+  const [activeSizeMap, setActiveSizeMap] = useState<Record<string, MalaSize>>({});
   const [addedItemAnimation, setAddedItemAnimation] = useState<string | null>(null);
 
   const filterTabs = [
