@@ -237,14 +237,14 @@ main > section:not(.ak-hero-premium) .text-gray-200,
 main > section:not(.ak-hero-premium) .text-gray-300 { color: #4b3028 !important; }
 main > section:not(.ak-hero-premium) .text-gray-400,
 main > section:not(.ak-hero-premium) .text-gray-500 { color: #886e5d !important; }
-main > section:not(.ak-hero-premium) .bg-\\[\\#050811\\]\\/60,
-main > section:not(.ak-hero-premium) .bg-\\[\\#040711\\],
-main > section:not(.ak-hero-premium) .bg-\\[\\#030712\\],
-main > section:not(.ak-hero-premium) .bg-\\[\\#050811\\] {
+main > section:not(.ak-hero-premium) [class*="bg-[#050811]/60"],
+main > section:not(.ak-hero-premium) [class*="bg-[#040711]"],
+main > section:not(.ak-hero-premium) [class*="bg-[#030712]"],
+main > section:not(.ak-hero-premium) [class*="bg-[#050811]"] {
   background: linear-gradient(145deg, #fffdf8, #f4e9d8) !important;
 }
-main > section:not(.ak-hero-premium) .bg-white\\/5,
-main > section:not(.ak-hero-premium) .bg-white\\/\\[0\\.03\\] {
+main > section:not(.ak-hero-premium) [class*="bg-white/5"],
+main > section:not(.ak-hero-premium) [class*="bg-white/[0.03]"] {
   background: rgba(255,255,255,.72) !important;
   border-color: rgba(126,20,40,.16) !important;
 }
