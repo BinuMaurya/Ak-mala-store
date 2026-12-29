@@ -50,3 +50,103 @@
     transition-duration: .01ms !important;
   }
 }
+
+/* Compact mobile product scene: keep the image and purchase controls in view sooner. */
+@media (max-width: 640px) {
+  .ak-cinematic-showcase > .relative.z-10 {
+    padding-left: .875rem;
+    padding-right: .875rem;
+  }
+  .ak-cinematic-heading {
+    margin-bottom: 1.1rem;
+  }
+  .ak-cinematic-heading > span {
+    padding: .4rem .7rem;
+    font-size: 8px;
+    letter-spacing: .14em;
+  }
+  .ak-cinematic-heading h2 {
+    margin-top: .7rem;
+    font-size: clamp(1.45rem, 6vw, 1.85rem);
+    line-height: 1.15;
+  }
+  .ak-cinematic-heading p {
+    margin-top: .45rem;
+    font-size: .75rem;
+    line-height: 1.35rem;
+  }
+  .ak-cinematic-frame {
+    gap: .8rem;
+    padding: .55rem;
+  }
+  .ak-cinematic-product-image {
+    height: clamp(205px, 61vw, 255px);
+    padding: .4rem;
+  }
+  .ak-cinematic-photo button {
+    bottom: .55rem;
+    right: .55rem;
+    padding: .45rem .7rem;
+    font-size: 10px;
+  }
+  .ak-cinematic-photo > div:first-of-type {
+    top: .55rem;
+    left: .55rem;
+    padding: .3rem .55rem;
+    font-size: 8px;
+  }
+  .ak-cinematic-frame > div:first-child > div + div {
+    margin-top: .45rem;
+    gap: .4rem;
+  }
+  .ak-cinematic-frame > div:first-child > div + div button {
+    width: 2.65rem;
+    height: 2.65rem;
+    border-radius: .7rem;
+  }
+  .ak-cinematic-frame .ak-cinematic-product-title {
+    margin-top: .35rem;
+    font-size: 1.25rem;
+  }
+  .ak-cinematic-frame .ak-cinematic-description {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    margin-top: .55rem;
+    font-size: .75rem;
+    line-height: 1.25rem;
+  }
+  .ak-cinematic-frame .ak-cinematic-divider {
+    margin-top: .65rem;
+    margin-bottom: .65rem;
+  }
+  .ak-cinematic-frame .ak-cinematic-divider + div > div {
+    margin-bottom: .45rem;
+  }
+  .ak-cinematic-frame [aria-label="Choose mala size"] {
+    gap: .35rem;
+  }
+  .ak-cinematic-frame [aria-label="Choose mala size"] button {
+    min-height: 2.35rem;
+    padding-top: .35rem;
+    padding-bottom: .35rem;
+    border-radius: .65rem;
+  }
+  .ak-cinematic-frame [aria-live="polite"] {
+    margin-top: .8rem;
+  }
+  .ak-cinematic-frame [aria-live="polite"] .text-3xl {
+    font-size: 1.55rem;
+    line-height: 1.9rem;
+  }
+  .ak-cinematic-frame button[class*="mt-6"] {
+    margin-top: .8rem;
+  }
+  .ak-cinematic-frame .mt-5.flex.items-center.justify-between {
+    margin-top: .7rem;
+  }
+  .ak-cinematic-product-rail {
+    display: none;
+  }
+}
