@@ -179,7 +179,7 @@ export const CinematicMalaShowcase: React.FC = () => {
               onClick={() => { addToCart(product, size); setIsCartOpen(true); }}
               className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#5a1025] via-[#7b1b37] to-[#9a6c2d] px-5 py-3 text-sm font-bold text-[#fff7e6] shadow-[0_12px_28px_rgba(90,16,37,.22)] transition hover:-translate-y-0.5 hover:shadow-[0_16px_32px_rgba(90,16,37,.28)] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <ShoppingBag className="h-4 w-4" /> Add selected size to cart
+              <ShoppingBag className="h-4 w-4" /><span className="ak-cart-label-desktop">Add selected size to cart</span><span className="ak-cart-label-mobile">Add to Cart</span>
             </button>
             <div className="mt-5 flex items-center justify-between gap-3">
               <button type="button" onClick={() => go(-1)} className="inline-flex items-center gap-2 rounded-full border border-[#ddc9a6] px-4 py-2.5 text-xs font-bold text-[#6d3a3b] transition hover:bg-white">
