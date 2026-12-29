@@ -704,8 +704,6 @@ export const AdminDashboardModal: React.FC = () => {
     const created: Product = {
       id: `mala-${Date.now()}`,
       name: cleanName,
-      hindiName: cleanName,
-      marathiName: cleanName,
       category: newProduct.category,
       price,
       originalPrice,
