@@ -47,7 +47,7 @@ export const CinematicMalaShowcase: React.FC = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.4 }}
           transition={{ duration: 0.7 }}
-          className="mb-9 text-center sm:mb-14"
+          className="ak-cinematic-heading mb-9 text-center sm:mb-14"
         >
           <span className="inline-flex items-center gap-2 rounded-full border border-[#c8a45b]/40 bg-white/60 px-4 py-2 text-[10px] font-bold tracking-[.24em] text-[#8c6227]">
             <Sparkles className="h-3.5 w-3.5" /> THE SIGNATURE MALA COLLECTION
@@ -72,7 +72,7 @@ export const CinematicMalaShowcase: React.FC = () => {
                 loading="eager"
                 decoding="async"
                 fetchPriority="high"
-                className="h-[360px] w-full object-contain p-5 sm:h-[520px] sm:p-9"
+                className="ak-cinematic-product-image h-[360px] w-full object-contain p-5 sm:h-[520px] sm:p-9"
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2b0b16]/35 via-transparent to-white/10" />
               <div className="absolute left-4 top-4 rounded-full border border-white/50 bg-[#4e1024]/80 px-3 py-1.5 text-[9px] font-bold tracking-[.18em] text-[#fff3d7] backdrop-blur">
@@ -115,7 +115,7 @@ export const CinematicMalaShowcase: React.FC = () => {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[10px] font-bold tracking-[.22em] text-[#a07835]">HANDCRAFTED COLLECTION</p>
-                <h3 className="mt-3 font-cinzel text-2xl font-bold leading-tight text-[#561329] sm:text-3xl">{product.name}</h3>
+                <h3 className="ak-cinematic-product-title mt-3 font-cinzel text-2xl font-bold leading-tight text-[#561329] sm:text-3xl">{product.name}</h3>
                 <p className="mt-2 font-devanagari text-sm text-[#916c54]">{product.hindiName}</p>
               </div>
               <button
@@ -129,8 +129,8 @@ export const CinematicMalaShowcase: React.FC = () => {
               </button>
             </div>
 
-            <p className="mt-5 text-sm leading-7 text-[#765b4d]">{product.description}</p>
-            <div className="my-6 h-px bg-gradient-to-r from-transparent via-[#c6a15c]/60 to-transparent" />
+            <p className="ak-cinematic-description mt-5 text-sm leading-7 text-[#765b4d]">{product.description}</p>
+            <div className="ak-cinematic-divider my-6 h-px bg-gradient-to-r from-transparent via-[#c6a15c]/60 to-transparent" />
 
             <div>
               <div className="mb-3 flex items-center justify-between gap-3">
@@ -197,7 +197,7 @@ export const CinematicMalaShowcase: React.FC = () => {
           </motion.div>
         </div>
 
-        <div className="mt-8 flex gap-3 overflow-x-auto pb-2">
+        <div className="ak-cinematic-product-rail mt-8 flex gap-3 overflow-x-auto pb-2">
           {products.map((item, index) => (
             <button
               key={item.id}
