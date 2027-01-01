@@ -1,3 +1,4 @@
+import {RibbonStudio} from './RibbonStudio';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Pause, Play } from 'lucide-react';
 import { MalaZoom } from './MalaZoom';
@@ -40,6 +41,24 @@ function lighting(name:string){
 }
 
 export const Hero: React.FC = () => {
+  const [studio,setStudio]=useState(true);
+  const anchor=useRef<HTMLDivElement>(null);
+  const toggle=()=>{
+    setStudio(v=>!v);
+    requestAnimationFrame(()=>{
+      anchor.current?.scrollIntoView({block:'start',behavior:'instant'});
+      anchor.current?.focus({preventScroll:true});
+    });
+  };
+  return <div ref={anchor} tabIndex={-1} style={{scrollMarginTop:'115px'}}>
+    {studio ? <RibbonStudio shop={toggle}/> : <>
+      <button className="rs-return" onClick={toggle}><ArrowLeft size={16}/> Ribbon Studio · Bouquet &amp; mala samples</button>
+      <MalaCollection/>
+    </>}
+  </div>;
+};
+
+const MalaCollection: React.FC = () => {
   const { t, allProducts, setSelectedProductForDetail, setIsCustomBuilderOpen, siteAssets, setSelectedCategory } = useApp();
   const [index, setIndex] = useState(0);
   const touch = useRef<[number,number] | null>(null);
