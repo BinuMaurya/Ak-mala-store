@@ -1,3 +1,4 @@
+import {pricing,rates} from '../../data/sizePricing';
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { MediaItem, Product, VideoItem } from '../../types';
@@ -68,7 +69,7 @@ export const MediaStudioSection: React.FC<MediaStudioSectionProps> = ({
   const [uploadCategory, setUploadCategory] = useState<string>('ganpati_darshan');
   const [uploadLocation, setUploadLocation] = useState('Mumbai Temple Pandal');
   const [uploadDuration, setUploadDuration] = useState('2:15');
-  const [uploadPrice, setUploadPrice] = useState(599);
+  const [uploadPrice, setUploadPrice] = useState(49);
   const [fileName, setFileName] = useState('');
   const [isUploadingMedia, setIsUploadingMedia] = useState(false);
 
@@ -137,9 +138,8 @@ export const MediaStudioSection: React.FC<MediaStudioSectionProps> = ({
         hindiName: `${prodName} माला`,
         marathiName: `${prodName} माळ`,
         category: (uploadCategory as any) || 'festive',
-        price: uploadPrice || 599,
-        originalPrice: Math.round((uploadPrice || 599) * 1.35),
-        discountPercent: 25,
+        ...pricing(rates.map(n=>n-49+(uploadPrice||49))),
+        originalPrice:uploadPrice||49,discountPercent:0,
         rating: 4.9,
         reviewsCount: 1,
         image: uploadUrl,
@@ -148,12 +148,7 @@ export const MediaStudioSection: React.FC<MediaStudioSectionProps> = ({
         flowers: ['Fresh Morning Blooms'],
         description: 'Pristine divine garland lovingly handwoven for worship.',
         hindiDescription: 'विशेष पूजा हेतु प्रातःकाल के ताजे पवित्र पुष्पों से निर्मित माला।',
-        availableSizes: [
-          { size: '16"', name: 'Small (16")', extraPrice: 0 },
-          { size: '22"', name: 'Medium (22")', extraPrice: 120 },
-          { size: '28"', name: 'Large (28")', extraPrice: 250 },
-          { size: '36"', name: 'XL (36")', extraPrice: 450 }
-        ],
+
         freshnessHours: 72,
         inStock: true,
         fragranceLevel: 'Divine Sacred',
@@ -517,10 +512,10 @@ export const MediaStudioSection: React.FC<MediaStudioSectionProps> = ({
             {uploadTarget === 'product' && (
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-bold text-gray-300 block mb-1">Price (₹):</label>
+                  <label className="font-bold text-gray-300 block mb-1">4″ base price (₹) · Edit prices after upload</label>
                   <input
                     type="number"
-                    value={uploadPrice}
+                    min={1} max={99850} step={1} value={uploadPrice}
                     onChange={(e) => setUploadPrice(Number(e.target.value))}
                     className="w-full p-2.5 rounded-xl bg-black/60 border border-white/20 text-white text-xs font-mono"
                   />
