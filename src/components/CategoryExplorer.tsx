@@ -1,176 +1,57 @@
-import React from 'react';
-import { useApp } from '../context/AppContext';
-import { LazyImage } from './common/LazyImage';
-import { Sparkles, LayoutGrid } from 'lucide-react';
+import React,{useState} from 'react';
+import {motion,useReducedMotion} from 'motion/react';
+import {ArrowRight} from 'lucide-react';
+import {useApp} from '../context/AppContext';
+import {editions} from './editions';
+import type {Product} from '../types';
+const stock=(p:Product)=>p.inStock&&(p.stockQuantity===undefined||p.stockQuantity>0);
+const price=(p:Product)=>p.price+(p.availableSizes?.length?Math.min(...p.availableSizes.map(x=>Number(x.extraPrice)||0)):0);
 
-interface CategoryItem {
-  id: string;
-  name: string;
-  hindiName: string;
-  image: string;
-  flowerType: string;
-  tag: string;
+export function CategoryExplorer(){
+ const {allProducts,selectedCategory,setSelectedCategory}=useApp();
+ const groups=editions(allProducts);
+ const active=groups.find(g=>g.id===selectedCategory);
+ return <section id="bestsellers-section" aria-label="Mala collections" className="ak-ed">
+ <style>{`
+ .ak-ed{scroll-margin-top:120px;background:radial-gradient(ellipse at 20% 0%,#711933,transparent 55%),#270c19;color:#fff2df;text-align:center;padding:clamp(34px,5vw,80px) 5vw}
+ .ak-ed button{cursor:pointer;color:inherit}
+ .ak-ed small{font:600 11px system-ui;letter-spacing:.24em;color:#ebbf7f}
+ .ak-ed h2{font:normal clamp(36px,5.5vw,78px)/1.08 Georgia,serif;margin:13px auto 24px;color:#fff1dd}
+ .ak-ed nav,.ak-ed-tools{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+ .ak-ed nav button,.ak-ed select,.ak-ed .more{border:1px solid #ebc58d77;border-radius:30px;padding:9px 15px;background:#300e1c;color:#ffe9c5;font:14px system-ui}
+ .ak-ed nav button[aria-pressed=true],.ak-ed nav button:hover,.ak-ed .more{background:#ffdfa9;color:#431329}
+ .ak-ed-tools{justify-content:space-between;margin:26px auto 17px;font-size:14px}
+ .ak-ed-tools label{display:flex;gap:7px;align-items:center}
+ .ak-ed input{accent-color:#d99147;width:17px;height:17px}
+ .ak-ed-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 22px;max-width:1120px;margin:auto}
+ .ak-ed .piece{text-align:left;display:flex;flex-direction:column;gap:9px;min-width:0}
+ .ak-ed .piece b{font:normal clamp(18px,2.1vw,29px)/1.14 Georgia,serif;text-transform:capitalize;overflow-wrap:anywhere}
+ .ak-ed .piece span{display:block;width:100%;aspect-ratio:4/5;border-radius:46% 46% 10px 10px;overflow:hidden;background:#f4e8d7;border:1px solid #dcaf6e}
+ .ak-ed .piece img{width:100%;height:100%;object-fit:cover;transition:transform .8s}
+ .ak-ed .piece:hover img{transform:scale(1.06)}
+ .ak-ed .piece em{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:auto;font:14px system-ui;color:#ffd596}
+ .ak-ed .more{margin-top:25px}
+ @media(max-width:700px){.ak-ed-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 13px}.ak-ed nav button,.ak-ed select{padding:8px 11px;font-size:13px}.ak-ed-tools{font-size:13px}.ak-ed-tools output{width:100%;text-align:left}.ak-ed nav{gap:7px}}
+ @media(prefers-reduced-motion:reduce){.ak-ed .piece:hover img{transform:none}}
+ `}</style>
+ <small>AK MALA &nbsp; / &nbsp; COLLECTIONS</small>
+ <h2>{active?.name||(selectedCategory==='festive'?'Festive':'Collection')}</h2>
+ <nav aria-label="Select collection">{groups.map(g=><button key={g.id} aria-pressed={g.id===selectedCategory} onClick={()=>setSelectedCategory(g.id)}>{g.name} · {g.tag}</button>)}</nav>
+ <Pieces key={selectedCategory} items={active?.items||[]}/>
+ </section>
 }
-
-export const CategoryExplorer: React.FC = () => {
-  const { selectedCategory, setSelectedCategory, t } = useApp();
-
-  const categories: CategoryItem[] = [
-    {
-      id: 'rose',
-      name: 'Red Rose Malas',
-      hindiName: 'लाल गुलाब माला',
-      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0017.jpg',
-      flowerType: 'Dutch Roses',
-      tag: 'Royal'
-    },
-    {
-      id: 'mogra',
-      name: 'White Mogra Malas',
-      hindiName: 'श्वेत मोगरा माला',
-      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0018.jpg',
-      flowerType: 'Madurai Jasmine',
-      tag: 'Aromatic'
-    },
-    {
-      id: 'marigold',
-      name: 'Yellow Genda Malas',
-      hindiName: 'पीली गेंदा माला',
-      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0019.jpg',
-      flowerType: 'Kesariya & Yellow',
-      tag: 'Auspicious'
-    },
-    {
-      id: 'orchid',
-      name: 'Mixed Orchid Malas',
-      hindiName: 'शाही आर्किड माला',
-      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876552/IMG-20261209-WA0020.jpg',
-      flowerType: 'Thai Orchids',
-      tag: 'Exotic'
-    },
-    {
-      id: 'tulsi',
-      name: 'Sacred Tulsi Malas',
-      hindiName: 'पवित्र तुलसी माला',
-      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876556/IMG-20261209-WA0025.jpg',
-      flowerType: 'Vrindavan Tulsi',
-      tag: 'Divine'
-    },
-    {
-      id: 'temple',
-      name: 'Grand Temple Har (36")',
-      hindiName: 'भव्य मंदिर हार',
-      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876555/IMG-20261209-WA0027.jpg',
-      flowerType: 'Multi-tiered',
-      tag: '36 Inch'
-    },
-    {
-      id: 'wedding',
-      name: 'Varmala Wedding Pairs',
-      hindiName: 'शाही वरमाला जोड़ा',
-      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876554/IMG-20261209-WA0024.jpg',
-      flowerType: 'Couple Sets',
-      tag: 'Wedding'
-    },
-    {
-      id: 'festive',
-      name: 'Ganpati Special Har',
-      hindiName: 'गणपति बाप्पा विशेष',
-      image: 'https://res.cloudinary.com/thau92tz/image/upload/v1796876553/IMG-20261209-WA0026.jpg',
-      flowerType: 'Durva & Lotus',
-      tag: 'Festive'
-    },
-  ];
-
-  const handleSelectCategory = (catId: string) => {
-    setSelectedCategory(catId);
-    const el = document.getElementById('bestsellers-section');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  return (
-    <section className="ak-category-section py-14 border-y border-[#D4AF37]/15 bg-[#050811]/60">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-[#E5C158] mb-1">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Sacred Flora Heritage</span>
-            </div>
-            <h2 className="font-cinzel text-2xl sm:text-3xl font-extrabold text-white">
-              Explore By Floral Category
-            </h2>
-            <p className="font-playfair italic text-xs text-amber-200/70">
-              Each bloom is ethically sourced, cleaned in holy water, and strung with devotion.
-            </p>
-          </div>
-
-          {/* View All Button */}
-          <button
-            onClick={() => handleSelectCategory('all')}
-            className={`self-start md:self-auto px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 border transition-all cursor-pointer ${
-              selectedCategory === 'all'
-                ? 'bg-gradient-to-r from-[#D4AF37] to-[#E5C158] text-black font-bold border-[#E5C158]'
-                : 'bg-white/5 border-amber-500/30 text-amber-200 hover:bg-white/10'
-            }`}
-          >
-            <LayoutGrid className="w-4 h-4" />
-            <span>View All Collections</span>
-          </button>
-        </div>
-
-        {/* Circular Thumbnails Row with Hover Effects */}
-        <div className="ak-category-grid grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4 sm:gap-6">
-          {categories.map((cat) => {
-            const isSelected = selectedCategory === cat.id;
-            return (
-              <div
-                key={cat.id}
-                onClick={() => handleSelectCategory(cat.id)}
-                className="group flex flex-col items-center cursor-pointer select-none"
-              >
-                {/* Circular Image Container with Gold Ring Halo */}
-                <div className="relative mb-3">
-                  <div
-                    className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 transition-all duration-300 ${
-                      isSelected
-                        ? 'bg-gradient-to-tr from-[#D4AF37] via-[#FFF6D6] to-[#AA771C] ring-4 ring-[#D4AF37]/40 scale-105 shadow-[0_0_20px_rgba(212,175,55,0.4)]'
-                        : 'bg-white/10 group-hover:bg-gradient-to-tr group-hover:from-[#D4AF37] group-hover:to-amber-500 group-hover:scale-105'
-                    }`}
-                  >
-                    <div className="w-full h-full rounded-full overflow-hidden relative">
-                      <LazyImage
-                        src={cat.image}
-                        alt={cat.name}
-                        className="w-full h-full object-cover group-hover:scale-115 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors" />
-                    </div>
-                  </div>
-
-                  {/* Badge */}
-                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 text-[9px] font-bold uppercase tracking-tighter px-1.5 py-0.5 rounded-full bg-black/80 text-amber-300 border border-amber-500/40 whitespace-nowrap shadow-sm">
-                    {cat.tag}
-                  </span>
-                </div>
-
-                {/* Category Titles */}
-                <h3
-                  className={`text-xs font-semibold text-center leading-tight transition-colors ${
-                    isSelected ? 'text-[#E5C158] font-bold' : 'text-gray-200 group-hover:text-amber-200'
-                  }`}
-                >
-                  {cat.name}
-                </h3>
-                <span className="text-[10px] text-gray-400 group-hover:text-amber-300/80 text-center">
-                  {cat.flowerType}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-};
+function Pieces({items}:{items:Product[]}){
+ const {setSelectedProductForDetail,setSelectedCategory}=useApp();
+ const [only,limit]=useState(false),[sort,order]=useState('featured'),[count,more]=useState(6);
+ const still=useReducedMotion();
+ const list=items.filter(p=>!only||stock(p)).sort((a,b)=>sort==='low'?price(a)-price(b):sort==='high'?price(b)-price(a):Number(stock(b))-Number(stock(a)));
+ return <>
+ <div className="ak-ed-tools"><output aria-live="polite">{list.length} {list.length===1?'design':'designs'}</output>
+ <label><input type="checkbox" checked={only} onChange={e=>{limit(e.target.checked);more(6)}}/>In stock only</label>
+ <select aria-label="Sort collection" value={sort} onChange={e=>{order(e.target.value);more(6)}}><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option></select></div>
+ <div className="ak-ed-grid">{list.slice(0,count).map((p,i)=><motion.button className="piece" key={p.id} initial={still?false:{opacity:0,y:24,rotateX:8}} whileInView={{opacity:1,y:0,rotateX:0}} transition={{duration:.48,delay:(i%3)*.06}} viewport={{once:true}} onClick={()=>setSelectedProductForDetail(p)}>
+ <span><img loading="lazy" src={p.image} alt=""/></span><b>{p.name}</b><em>{stock(p)?'From ₹'+price(p):'Out of stock'} <ArrowRight size={18}/></em></motion.button>)}</div>
+ {!list.length&&<><p>{only?'No designs in stock for this selection.':'No designs in this collection yet.'}</p><button className="more" onClick={()=>{limit(false);setSelectedCategory('all')}}>View all collections</button></>}
+ {list.length>count&&<button className="more" onClick={()=>more(count+6)}>Show more designs ({list.length-count})</button>}
+ </>
+}
