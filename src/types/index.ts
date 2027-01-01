@@ -1,4 +1,4 @@
-export type MalaSize = '4"' | '6"' | '8"' | '10"' | '12"' | '16"' | '22"' | '28"' | '36"';
+export type MalaSize = '4"' | '6"' | '8"' | '10"' | '12"' | '14"' | '16"' | '18"' | '20"' | '22"' | '28"' | '36"';
 
 export interface Product {
   id: string;
