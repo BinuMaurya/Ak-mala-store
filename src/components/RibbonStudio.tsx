@@ -65,6 +65,8 @@ export function RibbonStudio({shop}:{shop:()=>void}){
  const entry=chapters[chapter],src=original?photos[entry.ids[frame]]:portraits[chapter];
  const start=useRef<[number,number]|null>(null);
  useEffect(()=>{
+  const anchor=window.location.hash.slice(1);
+  if(['ribbon-rose','create-ribbon','ribbon-album'].includes(anchor))document.getElementById(anchor)?.scrollIntoView();
   const watch=new IntersectionObserver(([e])=>setVisible(e.isIntersecting));
   if(intro.current)watch.observe(intro.current);
   return ()=>watch.disconnect();
@@ -84,7 +86,10 @@ export function RibbonStudio({shop}:{shop:()=>void}){
      <a href="#ribbon-album">Explore designs <ArrowDown size={16}/></a>
      <button onClick={shop}>Shop malas <ArrowRight size={16}/></button>
     </div>
-    <a href="#create-ribbon" className="ac-jump">Try Shringar &amp; design a bouquet →</a>
+    <div style={{display:'flex',gap:'1rem',order:5,flexWrap:'wrap'}}>
+     <a href="#ribbon-rose" className="ac-jump">3D ribbon rose ↓</a>
+     <a href="#create-ribbon" className="ac-jump">Shringar &amp; bouquets ↓</a>
+    </div>
     <button className="rs-watch" onClick={watchFilm}><Play size={14} fill="currentColor"/> Watch bouquet film</button>
    </div>
    <div className="rs-fan" role="group" aria-label="Choose a studio design">
