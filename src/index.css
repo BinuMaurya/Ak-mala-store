@@ -989,3 +989,60 @@ html:has(.rs-reel[open]){overflow:hidden}
 .rs-toggle{margin:12px 0}
 }
 @media(max-width:1050px) and (min-width:761px){.rs-fan{height:34vw}.rs .rs-intro{padding-inline:4%}}
+
+.ac{scroll-margin-top:130px;background:#fcf4e6;color:#52172a;padding:48px 5%}
+.ac-title,.ac-community{text-align:center}
+.ac small{font-size:11px;letter-spacing:.2em;color:#91632b;font-weight:700}
+.ac h2,.ac h3{font:normal clamp(38px,5vw,74px)/1.12 'Playfair Display',Georgia,serif;letter-spacing:-.04em;margin:12px 0 24px}
+.ac h3{font-size:clamp(27px,3vw,42px);margin:10px 0 16px}
+.ac button{cursor:pointer;min-height:42px}
+.ac-tabs,.ac-actions,.ac-picks,.ac-colors>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ac-tabs{justify-content:center}
+.ac-tabs button,.ac-picks button,.ac-actions button,.ac-craft button{padding:10px 16px;border:1px solid #c4ab8f;border-radius:30px;font-size:13px;font-weight:600}
+.ac :is(.ac-tabs,.ac-picks) button[aria-pressed=true],.ac-actions button:first-child{background:#63132b;color:#fff0cd}
+.ac-grid,.ac-craft{display:grid;grid-template-columns:1fr 1fr;max-width:1090px;margin:36px auto 0;align-items:center;gap:6%}
+.ac-grid>div{min-width:0}
+.ac-preview{text-align:center}
+.ac-art{position:relative;perspective:1000px;box-shadow:0 20px 45px #50192324;border-radius:18px;background:#f4debf}
+.ac-art>svg{display:block;width:100%;border-radius:18px}
+.ac .ac-lid{position:absolute;inset:0;width:100%;border:6px double #ecc988;border-radius:18px;transform-origin:top center;background:linear-gradient(90deg,transparent 46%,#e2a648 46%,#ffedbe 50%,#b3772d 54%,transparent 54%),linear-gradient(150deg,#41091a,#a92f4b,#48041a);animation:ac-wrap .8s both;color:#ffe4a3}
+.ac-lid b,.ac-lid em,.ac-lid span{display:block;width:76%;margin:auto;background:#571128;padding:12px;font:normal 26px Georgia,serif;overflow-wrap:anywhere}
+.ac-lid em{font-style:italic;font-size:20px}
+.ac-lid span{font:13px system-ui}
+@keyframes ac-wrap{from{opacity:0;transform:rotateX(78deg)}to{opacity:1;transform:none}}
+.ac p,.ac label{font-size:14px;line-height:1.6;margin:12px 0;color:#725042}
+.ac-preview p,.ac-controls>p{font-size:12px}
+.ac label{display:block;font-weight:600}
+.ac input{display:block;width:100%;margin-top:8px;accent-color:#811938}
+.ac input[type=text]{border:1px solid #cdb59d;background:#fffaf3;padding:12px;border-radius:9px;font-size:16px}
+.ac-colors button{width:34px;min-height:34px;height:34px;border-radius:50%;border:3px solid #fff6e8;box-shadow:0 0 0 1px #c2a485}
+.ac-colors button[aria-pressed=true]{outline:2px solid #5b1427;outline-offset:2px}
+.ac-picks{margin:14px 0}
+.ac-picks button{font-size:12px;padding:8px 11px}
+.ac-actions button,.ac-craft button,.ac-community figcaption button{display:flex;gap:8px;align-items:center}
+.ac-craft{padding:5%;border-radius:22px;background:radial-gradient(ellipse at 80% 45%,#81293b,#370617);color:#fff6e4}
+.ac-craft small,.ac-craft p{color:#f5d4a6}
+.ac-craft svg{width:100%}
+.ac-craft button svg{width:19px}
+.ac-bead{animation:ac-string .5s both}
+@keyframes ac-string{from{opacity:0;transform:translateY(-30px)}to{opacity:1;transform:none}}
+.ac-community{margin:48px auto 0;max-width:1090px}
+.ac-community>div{display:flex;gap:18px;overflow:auto;text-align:left}
+.ac-community figure{width:245px;flex-shrink:0}
+.ac-community figure>div{position:relative}
+.ac-community img{width:100%;height:255px;object-fit:cover;border-radius:14px}
+.ac-community figure .ak-enlarge{position:absolute;inset:0;display:flex;align-items:end}
+.ac-community figcaption{padding:12px;font-size:14px;overflow-wrap:anywhere}
+.rs .rs-script .ac-jump{color:#ffe5ad;text-decoration:underline;text-underline-offset:5px;font-size:14px;display:block;min-height:42px;padding-top:12px;position:relative;z-index:2}
+@media(max-width:760px){
+.ac{padding:32px 5%;scroll-margin-top:102px}
+.ac-grid,.ac-craft{grid-template-columns:1fr;gap:12px;margin-top:20px}
+.ac-preview{width:min(100%,38svh);margin:auto}
+.ac-tabs button,.ac-actions button{padding:9px 11px;font-size:12px}
+.ac-craft svg{grid-row:1}
+.ac-picks{gap:5px}
+.ac-picks button{padding:7px 8px}
+.rs .rs-script .ac-jump{order:5;text-align:center;padding-top:3px;min-height:30px}
+.rs .rs-script .rs-watch{order:6}
+}
+@media(prefers-reduced-motion:reduce){.ac *{animation:none!important}}
