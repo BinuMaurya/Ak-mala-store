@@ -1,3 +1,5 @@
+import {EditRates,PriceFields} from '../PriceFields';
+import {pricing,rates,valid} from '../../data/sizePricing';
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { Product, MediaItem, VideoItem, Review } from '../../types';
@@ -177,13 +179,12 @@ export const AdminPanelModal: React.FC = () => {
 
   // New Product Form
   const [showAddProduct, setShowAddProduct] = useState(false);
+  const [sizeRates,setSizeRates]=useState([...rates]);
   const [newProd, setNewProd] = useState<Partial<Product>>({
     name: 'Ashtavinayak Swarna Mala',
     hindiName: 'अष्टविनायक स्वर्ण माला',
     category: 'festive',
-    price: 699,
-    originalPrice: 999,
-    discountPercent: 30,
+    price: 49, originalPrice: 49, discountPercent: 0,
     rating: 4.9,
     reviewsCount: 42,
     image: 'https://images.unsplash.com/photo-1596704017254-9b121068fb31?w=800&auto=format&fit=crop&q=80',
@@ -192,12 +193,7 @@ export const AdminPanelModal: React.FC = () => {
     flowers: ['Dutch Red Rose', 'Madurai Mogra'],
     description: 'Fresh divine garland woven with morning dawn plucked blooms and gold zari finish.',
     hindiDescription: 'सुबह के ताजे फूलों और स्वर्ण जरी से निर्मित दिव्य हार।',
-    availableSizes: [
-      { size: '16"', name: 'Small (16 inch)', extraPrice: 0 },
-      { size: '22"', name: 'Medium (22 inch)', extraPrice: 120 },
-      { size: '28"', name: 'Large (28 inch)', extraPrice: 250 },
-      { size: '36"', name: 'XL (36 inch)', extraPrice: 450 }
-    ],
+    availableSizes: pricing().availableSizes,
     freshnessHours: 72,
     inStock: true,
     stockQuantity: 10,
@@ -349,14 +345,15 @@ export const AdminPanelModal: React.FC = () => {
 
   const handleCreateProduct = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newProd.name || !newProd.price) return;
+    if(!newProd.name||!valid(sizeRates)){showNotification('Check the product name and all size prices.');return}
     const stockQuantity = Number(newProd.stockQuantity ?? 0);
     if (!Number.isSafeInteger(stockQuantity) || stockQuantity < 0) {
       showNotification('Stock quantity must be a whole number equal to or above zero.');
       return;
     }
     const finalProduct: Product = {
-      ...newProd,
+      ...newProd,...pricing(sizeRates),
+      originalPrice:Math.max(newProd.originalPrice||0,sizeRates[0]),
       stockQuantity,
       inStock: stockQuantity > 0,
       id: `mala-${Date.now()}`
@@ -849,14 +846,7 @@ export const AdminPanelModal: React.FC = () => {
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
-                      <label className="text-gray-300 font-bold block mb-1">Selling Price (₹):</label>
-                      <input
-                        type="number"
-                        required
-                        value={newProd.price}
-                        onChange={(e) => setNewProd({ ...newProd, price: Number(e.target.value) })}
-                        className="w-full p-2.5 rounded-xl bg-black/60 border border-white/20 text-white"
-                      />
+                      <PriceFields values={sizeRates} change={setSizeRates}/>
                     </div>
                     <div>
                       <label className="text-gray-300 font-bold block mb-1">Original Price (₹):</label>
@@ -1019,19 +1009,7 @@ export const AdminPanelModal: React.FC = () => {
                         <span className="text-[10px] text-gray-500 line-through block">₹{p.originalPrice}</span>
                       </div>
 
-                      {/* Quick Edit Price button */}
-                      <button
-                        onClick={() => {
-                          const newPrice = prompt(`Enter new price for "${p.name}" (current: ₹${p.price}):`, String(p.price));
-                          if (newPrice && !isNaN(Number(newPrice))) {
-                            updateProduct(p.id, { price: Number(newPrice) });
-                          }
-                        }}
-                        className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-amber-300"
-                        title="Edit Price"
-                      >
-                        <Edit2 className="w-3.5 h-3.5" />
-                      </button>
+                      <EditRates product={p} save={patch=>updateProduct(p.id,patch)}/>
 
                       <button
                         type="button"
