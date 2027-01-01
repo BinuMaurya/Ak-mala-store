@@ -813,3 +813,25 @@ html:has(.ak-film[open]){overflow:hidden}
   @keyframes ak-title{0%,100%{opacity:0;transform:translateY(24px)}40%,60%{opacity:1;transform:none}}
  }
 }
+
+html:has(.ak-closeup[open]){overflow:hidden}
+.ak-print button.ak-enlarge,.ak-cinematic-photo button.ak-enlarge{position:absolute;inset:0;width:100%;height:100%;background:none;border:0;padding:0;cursor:zoom-in;display:flex;justify-content:flex-start;align-items:flex-end}
+.ak-enlarge span{display:inline-flex;align-items:center;gap:6px;color:#fff3d5;background:#390918dc;border:1px solid #ffdf9f99;box-shadow:0 5px 14px #23020b30;font-size:12px;line-height:1;font-weight:600;padding:10px 14px;border-radius:40px;margin:16px}
+.ak-print button.ak-enlarge{justify-content:center}
+.ak-print .ak-enlarge span{margin:0 0 10px}
+.ak-enlarge:hover span{background:#60172b}
+.ak-enlarge:focus-visible{outline-offset:-4px!important}
+.ak-closeup{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100dvh;max-width:none;max-height:none;background:radial-gradient(ellipse at center,#661c37,#240512);color:#fff2dd;overflow:hidden}
+.ak-closeup[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.ak-closeup::backdrop{background:#220710}
+.ak-closeup button{cursor:pointer;border:1px solid #ffde9999;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;font-size:14px;flex-shrink:0}
+.ak-closeup button[aria-pressed=true]{background:#f8d893;color:#430c1c;font-weight:bold}
+.ak-zoomtitle,.ak-power{display:flex;align-items:center;gap:12px;padding:12px 5%}
+.ak-zoomtitle{justify-content:space-between;padding-top:max(12px,env(safe-area-inset-top))}
+.ak-zoomtitle strong{font:normal 24px Georgia,serif;text-transform:capitalize;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ak-power{justify-content:center;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.ak-power span{font-size:12px;color:#faddaf}
+.ak-inspect{overflow:hidden;touch-action:none;user-select:none;cursor:grab;position:relative;overscroll-behavior:contain}
+.ak-inspect:active{cursor:grabbing}
+.ak-inspect img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;will-change:transform}
+@media(max-width:640px){.ak-cinematic-photo .ak-enlarge span{margin:9px;padding:8px 10px;font-size:11px}}
