@@ -706,3 +706,51 @@ footer { background:linear-gradient(145deg,#3f0b1a,#64162d) !important; }
  #bestsellers-section .group.relative.rounded-3xl > div:first-child { height:230px; }
  .ak-category-section .ak-category-grid { gap:12px; }
 }
+
+.ak-darshan{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 74% 44%,#9d3a42 0%,transparent 45%),linear-gradient(112deg,#270511,#600e28 63%,#370619);color:#fff4dd;border-bottom:3px double #daa559}
+.ak-darshan button{cursor:pointer}
+.ak-darshan button:focus-visible{outline:3px solid white;outline-offset:4px}
+.ak-halo{position:absolute;pointer-events:none;width:min(85vw,1060px);left:73%;top:47%;transform:translate(-50%,-50%);color:#ffda8a;opacity:.28;z-index:-1}
+.ak-halo svg{animation:ak-orbit 160s linear infinite;width:100%}
+@keyframes ak-orbit{to{transform:rotate(360deg)}}
+.ak-dust{position:absolute;inset:0;pointer-events:none;z-index:-1}
+.ak-dust b{position:absolute;width:3px;height:3px;border-radius:50%;background:#ffd582;box-shadow:0 0 8px 2px #ffbc57aa;animation:ak-rise 7s ease-in-out infinite both}
+@keyframes ak-rise{0%,100%{opacity:0;transform:translateY(32px)}50%{opacity:.85;transform:translateY(-28px)}}
+.ak-inner{max-width:1320px;margin:auto;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:clamp(40px,5vw,78px) 6%;gap:4%}
+.ak-pre{display:flex;align-items:center;gap:12px;color:#f6ce87;font-size:11px;letter-spacing:.26em;font-weight:600;text-transform:uppercase}
+.ak-pre:before,.ak-pre:after{content:'';width:42px;height:1px;background:currentColor}
+.ak-copy h1{font:normal clamp(48px,5.55vw,86px)/1.04 'Playfair Display',Georgia,serif;color:#fff6e5!important;letter-spacing:-.045em;margin:26px 0 20px;text-wrap:balance}
+.ak-copy em{display:block;color:#f8cd84}
+.ak-copy p{font-size:16px;line-height:1.8;max-width:385px;color:#f8ddd1!important}
+.ak-links,.ak-switch{display:flex;align-items:center;gap:20px}
+.ak-links{margin-top:32px;flex-wrap:wrap;font-size:13px;font-weight:650}
+.ak-links button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px}
+.ak-links button:first-child{padding:0 24px;border-radius:6px;background:linear-gradient(105deg,#f4c67f,#fff0bb,#e9b264);color:#4b0c1c;box-shadow:0 8px 28px #24010b55}
+.ak-links button:hover{filter:brightness(1.12);text-decoration:underline}
+.ak-stage{min-width:0;text-align:center;touch-action:pan-y pinch-zoom}
+.ak-portrait{display:block;position:relative;width:min(90%,44vh,405px);aspect-ratio:4/5;margin:auto;border-radius:49% 49% 9px 9px;outline:1px solid #f0c27c;outline-offset:7px;overflow:hidden;box-shadow:0 22px 40px #24000999,0 0 55px #ffbc4933;background:#38101a}
+.ak-portrait img{width:100%;height:100%;object-fit:cover;animation:ak-reveal 1.1s ease-out both}
+@keyframes ak-reveal{from{opacity:.25;transform:scale(1.1)}to{opacity:1;transform:scale(1)}}
+.ak-portrait span{position:absolute;bottom:0;left:0;right:0;padding:54px 10px 18px;background:linear-gradient(transparent,#21000ad9);font:italic 22px Georgia,serif;text-transform:capitalize;color:#fff5dc;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ak-switch{justify-content:center;margin-top:24px;font-size:12px;letter-spacing:.16em;font-variant-numeric:tabular-nums;color:#ffe2a9}
+.ak-switch button{width:42px;height:42px;border-radius:50%;border:1px solid #efc17d99;display:grid;place-items:center}
+.ak-switch button:hover{background:#ffffff20}
+.ak-switch i{width:80px;height:2px;background:#fff3;display:block}
+.ak-switch b{display:block;height:100%;background:#ffda91;transition:width .4s}
+.ak-cinematic-showcase{scroll-margin-top:130px}
+@media(max-width:760px){
+.ak-inner{display:flex;flex-direction:column;text-align:center;padding:25px 10px 16px;gap:0}
+.ak-copy{display:contents}
+.ak-pre{font-size:9px;letter-spacing:.2em}
+.ak-copy h1{font-size:clamp(32px,9vw,48px);margin:11px auto 22px}
+.ak-copy p{display:none}
+.ak-links{order:3;margin-top:13px;gap:14px;font-size:12px;justify-content:center}
+.ak-links button:first-child{padding:0 14px}
+.ak-halo{left:50%;top:51%;width:148vw}
+.ak-portrait{width:min(64vw,32svh,290px)}
+.ak-stage{width:100%}
+.ak-switch{margin-top:16px;gap:14px}
+.ak-portrait span{font-size:18px;padding-bottom:12px}
+}
+@media(prefers-reduced-motion:reduce){.ak-darshan *{animation:none!important;transition:none!important}}
+.ak-darshan .ak-ribbon{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;background:#34071499;border-top:1px solid #efc17d55;color:#ffdda1;font-size:12px;padding:13px 5px}
