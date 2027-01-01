@@ -40,7 +40,8 @@ export function MalaZoom({src,name,active=true}:Props) {
     {open && createPortal(
       <dialog className="ak-closeup" aria-label={'Close-up of '+name}
         ref={node=>{if(node && !node.open)node.showModal()}}
-        onClose={()=>{drag.current=null;setOpen(false)}}
+        onClose={event=>{event.stopPropagation();drag.current=null;setOpen(false)}}
+        onCancel={event=>event.stopPropagation()}
         onKeyDown={e=>{
           e.stopPropagation();
           if(!e.key.startsWith('Arrow'))return;
