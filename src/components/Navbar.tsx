@@ -1,3 +1,4 @@
+import {editions,goCollections} from './editions';
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import {
@@ -255,6 +256,7 @@ export const Navbar: React.FC = () => {
             {/* All Collections Dropdown */}
             <div className="relative group">
               <button
+                onClick={()=>{setSelectedCategory('all');setCollectionsDropdownOpen(false);goCollections()}}
                 onMouseEnter={() => setCollectionsDropdownOpen(true)}
                 className="hover:text-[#E5C158] transition-colors cursor-pointer flex items-center gap-1"
               >
@@ -266,17 +268,9 @@ export const Navbar: React.FC = () => {
                 <div
                   onMouseEnter={() => setCollectionsDropdownOpen(true)}
                   onMouseLeave={() => setCollectionsDropdownOpen(false)}
-                  className="absolute top-6 left-0 w-64 rounded-2xl bg-[#090d18] border border-[#D4AF37]/40 shadow-2xl p-3 z-50 space-y-1 backdrop-blur-xl"
+                  className="absolute top-full left-0 max-h-[55vh] overflow-auto w-64 rounded-2xl bg-[#090d18] border border-[#D4AF37]/40 shadow-2xl p-3 z-50 space-y-1 backdrop-blur-xl"
                 >
-                  {[
-                    { id: 'rose', name: 'Dutch Red Rose Malas', tag: 'Royal' },
-                    { id: 'mogra', name: 'Madurai Fragrant Mogra', tag: 'Pure' },
-                    { id: 'marigold', name: 'Kesariya Genda Malas', tag: 'Auspicious' },
-                    { id: 'orchid', name: 'Royal Orchid & Velvet', tag: 'Luxury' },
-                    { id: 'tulsi', name: 'Vrindavan Sacred Tulsi', tag: 'Divine' },
-                    { id: 'temple', name: 'Grand Temple Har (36")', tag: 'Masterpiece' },
-                    { id: 'wedding', name: 'Rajwada Varmala Sets', tag: 'Imperial' },
-                  ].map((cat) => (
+                  {editions(allProducts).map((cat) => (
                     <button
                       key={cat.id}
                       onClick={() => {
@@ -330,7 +324,7 @@ export const Navbar: React.FC = () => {
 
             <button
               onClick={() => {
-                const el = document.getElementById('reviews-section');
+                const el = document.getElementById('reviews-photos');
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
               }}
               className="hover:text-[#E5C158] transition-colors cursor-pointer"
@@ -341,7 +335,7 @@ export const Navbar: React.FC = () => {
             {/* 1000+ Gallery Link */}
             <button
               onClick={() => {
-                const el = document.getElementById('devotional-gallery');
+                const el = document.getElementById('originals');
                 if (el) el.scrollIntoView({ behavior: 'smooth' });
               }}
               className="hover:text-[#E5C158] transition-colors cursor-pointer flex items-center gap-1.5 text-amber-200"
@@ -404,7 +398,7 @@ export const Navbar: React.FC = () => {
             <button
               onClick={() => {
                 setSelectedCategory('all');
-                setMobileMenuOpen(false);
+                setMobileMenuOpen(false); goCollections();
               }}
               className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-left text-gray-200"
             >
@@ -413,7 +407,7 @@ export const Navbar: React.FC = () => {
             <button
               onClick={() => {
                 setSelectedCategory('festive');
-                setMobileMenuOpen(false);
+                setMobileMenuOpen(false); goCollections();
               }}
               className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-left text-amber-300 font-semibold"
             >
