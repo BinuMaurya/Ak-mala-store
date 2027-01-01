@@ -35,7 +35,7 @@ export const CinematicMalaShowcase: React.FC = () => {
   const gallery = Array.from(new Set([product.image, ...(product.galleryImages || [])])).filter(Boolean);
   const available = product.inStock && (product.stockQuantity === undefined || product.stockQuantity > 0);
   const go = (direction: number) => {
-    setActiveIndex((current) => (current + direction + products.length) % products.length);
+    setActiveIndex((safeIndex + direction + products.length) % products.length);
   };
 
   return (
@@ -52,9 +52,9 @@ export const CinematicMalaShowcase: React.FC = () => {
           <span className="inline-flex items-center gap-2 rounded-full border border-[#c8a45b]/40 bg-white/60 px-4 py-2 text-[10px] font-bold tracking-[.24em] text-[#8c6227]">
             <Sparkles className="h-3.5 w-3.5" /> THE SIGNATURE MALA COLLECTION
           </span>
-          <h2 className="mt-5 font-cinzel text-3xl font-bold tracking-tight text-[#581329] sm:text-5xl">One Mala. Every Detail.</h2>
+          <h2 className="mt-5 font-cinzel text-3xl font-bold tracking-tight text-[#581329] sm:text-5xl">Find your mala</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#806756] sm:text-base">
-            Explore each handcrafted design in its own dedicated product scene.
+            Tap a photo to see the details, then choose your size.
           </p>
         </motion.div>
 
@@ -82,7 +82,7 @@ export const CinematicMalaShowcase: React.FC = () => {
                 type="button"
                 onClick={() => setSelectedProductForDetail(product)}
                 aria-label={`Zoom and view ${product.name}`}
-                className="absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-full border border-white/50 bg-[#4e1024]/85 px-4 py-2.5 text-xs font-semibold text-white shadow-lg backdrop-blur transition hover:bg-[#741b36]"
+                className="absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-full border border-white/50 bg-[#4e1024]/85 px-2 sm:px-4 py-2.5 text-xs font-semibold text-white shadow-lg backdrop-blur transition hover:bg-[#741b36]"
               >
                 <Maximize2 className="h-3.5 w-3.5" /> View details
               </button>
@@ -182,15 +182,11 @@ export const CinematicMalaShowcase: React.FC = () => {
               <ShoppingBag className="h-4 w-4" /><span className="ak-cart-label-desktop">Add selected size to cart</span><span className="ak-cart-label-mobile">Add to Cart</span>
             </button>
             <div className="mt-5 flex items-center justify-between gap-3">
-              <button type="button" onClick={() => go(-1)} className="inline-flex items-center gap-2 rounded-full border border-[#ddc9a6] px-4 py-2.5 text-xs font-bold text-[#6d3a3b] transition hover:bg-white">
+              <button type="button" onClick={() => go(-1)} className="inline-flex items-center gap-2 rounded-full border border-[#ddc9a6] px-2 sm:px-4 py-2.5 text-xs font-bold text-[#6d3a3b] transition hover:bg-white">
                 <ArrowLeft className="h-3.5 w-3.5" /> Previous
               </button>
-              <div className="flex gap-1.5" role="group" aria-label="Choose product design">
-                {products.map((item, index) => (
-                  <button key={item.id} type="button" onClick={() => setActiveIndex(index)} aria-label={`Show ${item.name}`} aria-current={safeIndex === index ? 'true' : undefined} className={`h-1.5 rounded-full transition-all ${safeIndex === index ? 'w-7 bg-[#7b1b37]' : 'w-1.5 bg-[#cbb58e] hover:bg-[#98713a]'}`} />
-                ))}
-              </div>
-              <button type="button" onClick={() => go(1)} className="inline-flex items-center gap-2 rounded-full border border-[#ddc9a6] px-4 py-2.5 text-xs font-bold text-[#6d3a3b] transition hover:bg-white">
+              <span aria-live="polite" className="shrink-0 text-xs tabular-nums text-[#6d3a3b]">{safeIndex+1} / {products.length}</span>
+              <button type="button" onClick={() => go(1)} className="inline-flex items-center gap-2 rounded-full border border-[#ddc9a6] px-2 sm:px-4 py-2.5 text-xs font-bold text-[#6d3a3b] transition hover:bg-white">
                 Next <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
