@@ -11,6 +11,12 @@ const occasions=[
  {name:'Anniversary',colors:[0,6,0],message:'Happy Anniversary',note:'Ruby roses in a wine wrap'},
  {name:'Wedding',colors:[2,0,1],message:'A lifetime of joy',note:'Saffron and scarlet with gold'},
 ];
+const festivals=[
+ {name:'Janmashtami',a:3,b:2,note:'जय श्री कृष्ण',drop:129},
+ {name:'Diwali',a:0,b:2,note:'शुभ दीपावली',drop:155},
+ {name:'Holi',a:1,b:5,note:'रंगों की शुभकामनाएँ',drop:108},
+ {name:'Ganesh Chaturthi',a:2,b:6,note:'गणपति बप्पा मोरया',drop:140}
+];
 const wraps=['#65112d','#bc803f','#20202e','#af647e'];
 function Rose({x,y,r,color}:{x:number;y:number;r:number;color:number}){
  return <g transform={'translate('+x+' '+y+') scale('+r/50+')'} fill={palette[color]}>
@@ -172,6 +178,7 @@ export function CreativeStudio(){
    </div>
    <div className="ac-controls" onChange={()=>notify('')}>
     <h3>{mala?'Dress your Laddu Gopal':'Arrange ribbon roses'}</h3>
+    {mala&&<><p>Festival colours · Choose a look, then personalise it</p><div className="ac-picks">{festivals.map(f=><button key={f.name} aria-pressed={a===f.a&&b===f.b&&drop===f.drop} onClick={()=>{primary(f.a);secondary(f.b);length(f.drop);box(false);notify('');if(note==='With love'||festivals.some(x=>x.note===note)||occasions.some(x=>x.message===note))message(f.note)}}>{f.name}</button>)}</div></>}
     {!mala&&<div className="ac-picks">{occasions.map((item,i)=><button key={i} aria-pressed={occasion===i} onClick={()=>choose(i)}>{item.name}</button>)}</div>}
     {!mala&&occasion>=0&&<p>{occasions[occasion].note}</p>}
     <Swatches title="Ribbon" value={a} choose={n=>{primary(n);preset(-1);box(false)}}/>
@@ -198,7 +205,7 @@ export function CreativeStudio(){
       <button aria-label={'Remove saved design '+(i+1)} onClick={()=>persist(saved.filter((_,n)=>i!==n),'Removed from this device.')}>Remove</button>
     </div>)}</div>
   </div>}
-  <div className="ac-craft">
+  <div className="ac-craft" id="story" style={{scrollMarginTop:120}}>
     <div><small>THE MAKING OF A MALA · 0{step+1} / 03</small><h3>{steps[step][0]}</h3><p>{steps[step][1]}</p>
      <button onClick={()=>stage((step+1)%3)}>{step===2?'Start again':'Next step'} <ChevronRight size={19}/></button></div>
     <svg viewBox="0 0 500 195" aria-label="Illustrated ribbon craft sequence" role="img" key={step}>
@@ -210,8 +217,10 @@ export function CreativeStudio(){
      {step===2&&<><circle cx="250" cy="165" r="9" fill="url(#pearl)"/><Rose x={250} y={182} r={12} color={a}/></>}
     </svg>
   </div>
-  <div className="ac-community">
-   <small>FROM OUR CUSTOMERS</small><h3>Customer gallery</h3>
+  <div className="ac-community" id="reviews-photos" style={{scrollMarginTop:120}}>
+   <small>AK MALA &nbsp; / &nbsp; COMMUNITY</small><h3>Reviews &amp; photos</h3>
+   <a href="#originals" style={{display:'inline-block',padding:'11px 19px',border:'1px solid currentColor',borderRadius:32,margin:'12px auto 22px'}}>AK MALA · Original photos ↓</a>
+   <h4>Verified customer photos</h4>
    {gallery.length?<div>{gallery.map(({url,r})=>{
     const product=allProducts.find(p=>p.id===r.productId);
     return <figure key={r.id+url}><div><img loading="lazy" src={url} alt={r.title||'Customer photo'}/><MalaZoom src={url} name="Customer photo"/></div>
