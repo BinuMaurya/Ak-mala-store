@@ -1,3 +1,4 @@
+import { MalaZoom } from './MalaZoom';
 import React, { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Flower2, X, GalleryVerticalEnd } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -60,7 +61,7 @@ export const Hero: React.FC = () => {
           <h1>{siteAssets.heroHeadline} <em>{siteAssets.heroHeadlineHighlight}</em></h1>
           <p>{siteAssets.heroSubtitle?.includes('Dutch roses') ? 'A ribbon folded by hand, a pearl threaded with care. Choose a mala for your Laddu Gopal.' : siteAssets.heroSubtitle}</p>
           <div className="ak-links">
-            <button onClick={()=>scrollTo('bestsellers-section')}>{t('shopCollection')} <ArrowRight size={17}/></button>
+            <button onClick={()=>scrollTo(document.getElementById('cinematic-mala-showcase')?'cinematic-mala-showcase':'bestsellers-section')}>{t('shopCollection')} <ArrowRight size={17}/></button>
             {mala && <button className="ak-watch" onClick={showFilm} aria-haspopup="dialog"><GalleryVerticalEnd size={17}/>Mala Stories</button>}
             <button onClick={()=>setIsCustomBuilderOpen(true)}><Flower2 size={17}/>{t('customizeMala')}</button>
           </div>
@@ -111,6 +112,7 @@ export const Hero: React.FC = () => {
                 <img className="ak-wash" src={item.image} alt="" loading="lazy"/>
                 <div className="ak-print">
                   <img src={item.image} alt={item.name} loading={Math.abs(i-scene)<2?'eager':'lazy'}/>
+                  <MalaZoom src={item.image} name={item.name} active={scene===i}/>
                 </div>
                 <div className="ak-verse">
                   <small>✦ &nbsp; Handmade · 0{i+1}</small>
