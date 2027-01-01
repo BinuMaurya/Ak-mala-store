@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Flower2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Flower2, X, GalleryVerticalEnd } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { isOfferActive } from '../utils/offers';
 
@@ -31,6 +31,25 @@ export const Hero: React.FC = () => {
   const current = index % (items.length || 1);
   const mala = items[current];
   const move = (step:number)=>setIndex((current+step+items.length) % (items.length || 1));
+  const dialog = useRef<HTMLDialogElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const [opened,setOpened] = useState(false);
+  const [scene,setScene] = useState(0);
+  const seek = (n:number, instant=false) => {
+    const el=strip.current;
+    if(!el || n<0 || n>=items.length) return;
+    el.scrollTo({top:n*el.clientHeight,behavior:instant || window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  };
+  const showFilm = () => {
+    setOpened(true);
+    setScene(current);
+    dialog.current?.showModal();
+  };
+  React.useLayoutEffect(()=>{
+    if(!opened) return;
+    if(!items.length){dialog.current?.close();return}
+    seek(Math.min(scene,items.length-1),true);
+  },[opened,items.length]);
   const scrollTo = (id:string)=> document.getElementById(id)?.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   return (
     <div className="ak-darshan" role="region" aria-label="Featured malas">
@@ -39,9 +58,10 @@ export const Hero: React.FC = () => {
         <div className="ak-copy">
           <div className="ak-pre">AK Mala · Handmade</div>
           <h1>{siteAssets.heroHeadline} <em>{siteAssets.heroHeadlineHighlight}</em></h1>
-          <p>{siteAssets.heroSubtitle}</p>
+          <p>{siteAssets.heroSubtitle?.includes('Dutch roses') ? 'A ribbon folded by hand, a pearl threaded with care. Choose a mala for your Laddu Gopal.' : siteAssets.heroSubtitle}</p>
           <div className="ak-links">
             <button onClick={()=>scrollTo('bestsellers-section')}>{t('shopCollection')} <ArrowRight size={17}/></button>
+            {mala && <button className="ak-watch" onClick={showFilm} aria-haspopup="dialog"><GalleryVerticalEnd size={17}/>Mala Stories</button>}
             <button onClick={()=>setIsCustomBuilderOpen(true)}><Flower2 size={17}/>{t('customizeMala')}</button>
           </div>
         </div>
@@ -66,6 +86,52 @@ export const Hero: React.FC = () => {
           </div>}
         </div>
       </div>
+      <dialog ref={dialog} className="ak-film" aria-label="Mala Stories"
+        onClose={()=>{setOpened(false);setIndex(scene)}}
+        onKeyDown={e=>{
+          if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+            e.preventDefault();
+            seek(scene+(e.key==='ArrowDown'?1:-1));
+          }
+        }}>
+        {opened && <>
+          <div className="ak-filmbar">
+            <strong>AK MALA</strong>
+            <small aria-live="polite">0{scene+1} / 0{items.length}</small>
+            <button aria-label="Close Mala Stories" onClick={()=>dialog.current?.close()}><X size={21}/></button>
+          </div>
+          <div className="ak-strip" ref={strip} tabIndex={0} aria-label="Scroll through malas"
+            onScroll={e=>{
+              const el=e.currentTarget;
+              if(el.clientHeight) setScene(Math.max(0,Math.min(items.length-1,Math.round(el.scrollTop/el.clientHeight))));
+            }}>
+            {items.map((item,i)=>
+              <article key={item.id} className="ak-shot" style={{'--hue':['#590a2b','#431629','#3d120c','#123736','#653717','#301332','#2a1b40','#481420'][i]} as React.CSSProperties}>
+                <Lotus/>
+                <img className="ak-wash" src={item.image} alt="" loading="lazy"/>
+                <div className="ak-print">
+                  <img src={item.image} alt={item.name} loading={Math.abs(i-scene)<2?'eager':'lazy'}/>
+                </div>
+                <div className="ak-verse">
+                  <small>✦ &nbsp; Handmade · 0{i+1}</small>
+                  <h2>{item.name}</h2>
+                  <button tabIndex={i===scene?0:-1} onClick={()=>{
+                    dialog.current?.close();
+                    setSelectedProductForDetail(item);
+                  }}>Choose size · ₹{item.price} <ArrowRight size={16}/></button>
+                </div>
+              </article>)}
+          </div>
+          <div className="ak-filmnav">
+            <button disabled={scene===0} aria-label="Previous story" onClick={()=>seek(scene-1)}><ArrowUp size={18}/></button>
+            {items.map((item,i)=><button key={item.id} aria-current={i===scene} className="ak-mini" aria-label={'Go to '+item.name} onClick={()=>seek(i)}>
+              <img src={item.image} alt=""/>
+            </button>)}
+            <span>{scene===items.length-1?'Last design':'Swipe up'}</span>
+            <button disabled={scene>=items.length-1} aria-label="Next story" onClick={()=>seek(scene+1)}><ArrowDown size={18}/></button>
+          </div>
+        </>}
+      </dialog>
       {isOfferActive(siteAssets) && <button className="ak-ribbon" onClick={()=>{setSelectedCategory('festive');scrollTo('bestsellers-section')}}>
         {siteAssets.offerDiscountPercent}% off festive styles · Use {siteAssets.offerCode} <ArrowRight size={15}/>
       </button>}
