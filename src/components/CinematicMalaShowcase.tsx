@@ -1,3 +1,4 @@
+import { MalaZoom } from './MalaZoom';
 import React, { useMemo, useRef, useState } from 'react';
 import './CinematicMalaShowcase.css';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
@@ -54,7 +55,7 @@ export const CinematicMalaShowcase: React.FC = () => {
           </span>
           <h2 className="mt-5 font-cinzel text-3xl font-bold tracking-tight text-[#581329] sm:text-5xl">Find your mala</h2>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-[#806756] sm:text-base">
-            Tap a photo to see the details, then choose your size.
+            Tap a photo to zoom in, then choose your size.
           </p>
         </motion.div>
 
@@ -78,10 +79,11 @@ export const CinematicMalaShowcase: React.FC = () => {
               <div className="absolute left-4 top-4 rounded-full border border-white/50 bg-[#4e1024]/80 px-3 py-1.5 text-[9px] font-bold tracking-[.18em] text-[#fff3d7] backdrop-blur">
                 DESIGN {String(safeIndex + 1).padStart(2, '0')} / {String(products.length).padStart(2, '0')}
               </div>
+              <MalaZoom key={image} src={image} name={product.name}/>
               <button
                 type="button"
                 onClick={() => setSelectedProductForDetail(product)}
-                aria-label={`Zoom and view ${product.name}`}
+                aria-label={`View details for ${product.name}`}
                 className="absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-full border border-white/50 bg-[#4e1024]/85 px-2 sm:px-4 py-2.5 text-xs font-semibold text-white shadow-lg backdrop-blur transition hover:bg-[#741b36]"
               >
                 <Maximize2 className="h-3.5 w-3.5" /> View details
