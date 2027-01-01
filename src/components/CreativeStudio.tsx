@@ -1,3 +1,4 @@
+import {RibbonBloom} from './RibbonBloom';
 import React,{useRef,useState} from 'react';
 import {useApp} from '../context/AppContext';
 import {Gift,Download,ArrowRight,ChevronRight} from 'lucide-react';
@@ -73,6 +74,14 @@ function Swatches({title,value,choose}:{title:string;value:number;choose:(n:numb
    <button key={i} title={names[i]} aria-label={title+' '+names[i]} aria-pressed={value===i} onClick={()=>choose(i)} style={{backgroundColor:color}}/>
  )}</div></div>
 }
+type Design={mala:boolean;a:number;b:number;wrap:number;drop:number;count:number;note:string};
+const storageKey='ak-mala-designs-v1';
+function readDesigns():Design[]{
+ try{
+  const data=JSON.parse(localStorage.getItem(storageKey)||'[]');
+  return Array.isArray(data)?data.filter(d=>d&&typeof d.mala==='boolean'&&[d.a,d.b].every(n=>Number.isInteger(n)&&palette[n])&&Number.isInteger(d.wrap)&&wraps[d.wrap]&&[7,12,18].includes(d.count)&&Number.isInteger(d.drop)&&d.drop>=91&&d.drop<=177&&typeof d.note==='string'&&d.note.length<=54).slice(0,8):[];
+ }catch{return []}
+}
 export function CreativeStudio(){
  const {reviews,allProducts,setSelectedProductForDetail}=useApp();
  const [mala,mode]=useState(true),[a,primary]=useState(0),[b,secondary]=useState(2),[wrap,wrapping]=useState(2);
@@ -82,6 +91,23 @@ export function CreativeStudio(){
  const [card,setCard]=useState('');
  const viewer=useRef<HTMLDialogElement>(null);
  const art=useRef<SVGSVGElement>(null);
+ const [saved,updateSaved]=useState<Design[]>(readDesigns);
+ const [shelfNote,shelfStatus]=useState('');
+ const [rose,shade]=useState(0);
+ function persist(list:Design[],label:string){
+  try{localStorage.setItem(storageKey,JSON.stringify(list));updateSaved(list);shelfStatus(label)}
+  catch{shelfStatus('Storage unavailable. Use Save PNG instead.')}
+ }
+ function remember(){
+  const d={mala,a,b,wrap,drop,count,note};
+  if(saved.some(x=>JSON.stringify(d)===JSON.stringify(x)))return shelfStatus('Already saved on this device.');
+  if(saved.length>=8)return shelfStatus('Remove a saved design to make room.');
+  persist([d,...saved],'Saved on this device.');
+ }
+ function edit(d:Design){
+  mode(d.mala);primary(d.a);secondary(d.b);wrapping(d.wrap);length(d.drop);flowers(d.count);message(d.note);preset(-1);box(false);notify('');shelfStatus('');
+  document.getElementById('create-ribbon')?.scrollIntoView({block:'start'});
+ }
  const gallery=reviews.filter(r=>r.status==='approved'&&r.verifiedDevotee).flatMap(r=>Array.from(new Set([r.photoUrl,...(r.photoUrls||[])])).filter((url):url is string=>!!url&&/^https:\/\//i.test(url)).map(url=>({url,r})));
  function choose(i:number){
   const item=occasions[i];preset(i);mode(false);primary(item.colors[0]);secondary(item.colors[1]);wrapping(item.colors[2]);message(item.message);box(false);
@@ -119,7 +145,9 @@ export function CreativeStudio(){
  ['Add the pearls','Clusters of pearl beads alternate with the ribbon folds.'],
  ['Finish the mala','A single pearl and a matching ribbon flower complete the drop.']
  ];
- return <div className="ac" id="create-ribbon">
+ return <>
+ <RibbonBloom color={rose} setColor={shade} options={palette} names={names} onDesign={()=>edit({mala:false,a:rose,b:rose===6?0:6,wrap,count,drop,note})}/>
+ <div className="ac" id="create-ribbon">
   <dialog aria-label="Your design card" ref={viewer} onClose={()=>setCard('')} style={{margin:'auto',width:'min(92vw,60svh,520px)',borderRadius:16,padding:12,background:'#fff7ea',color:'#53142b'}}>
    {card&&<img style={{width:'100%',height:'auto'}} src={card} alt="Personalised AK MALA design card"/>}
    <div style={{display:'flex',alignItems:'center',justifyContent:'space-around',fontWeight:650,paddingTop:6}}>
@@ -156,9 +184,20 @@ export function CreativeStudio(){
     <div className="ac-actions"><button onClick={()=>{box(!gift);art.current?.parentElement?.scrollIntoView({block:'center'})}}><Gift size={17}/>{gift?'Open gift':'Wrap gift'}</button>
      <button onClick={save}><Download size={17}/>Save PNG</button></div>
     <p role="status">{status}</p>
+    <button className="save-device" onClick={remember}>♡ Save design on this device</button>
+    <p role="status">{shelfNote}</p>
     <p>Design only. No order is placed.</p>
    </div>
   </div>
+  {saved.length>0&&<div className="ac-shelf"><small>MY DESIGNS · {saved.length} / 8</small>
+    <div>{saved.map((d,i)=><div key={i} className="ac-saved">
+      <button onClick={()=>edit(d)} aria-label={'Edit saved design '+(i+1)}>
+       <span style={{background:'linear-gradient(120deg,'+palette[d.a]+' 50%,'+palette[d.b]+' 50%)'}}/>
+       <strong>{d.mala?'Shringar':d.count+' roses'}</strong><em>{d.note||'Untitled'}</em>
+      </button>
+      <button aria-label={'Remove saved design '+(i+1)} onClick={()=>persist(saved.filter((_,n)=>i!==n),'Removed from this device.')}>Remove</button>
+    </div>)}</div>
+  </div>}
   <div className="ac-craft">
     <div><small>THE MAKING OF A MALA · 0{step+1} / 03</small><h3>{steps[step][0]}</h3><p>{steps[step][1]}</p>
      <button onClick={()=>stage((step+1)%3)}>{step===2?'Start again':'Next step'} <ChevronRight size={19}/></button></div>
@@ -179,5 +218,5 @@ export function CreativeStudio(){
      <figcaption>{r.rating}/5 · {r.title}{product&&<button onClick={()=>setSelectedProductForDetail(product)}>{product.name} <ArrowRight size={15}/></button>}</figcaption></figure>
    })}</div>:<p>Verified customer photos will appear here once approved.</p>}
   </div>
- </div>
+ </div></>
 }
