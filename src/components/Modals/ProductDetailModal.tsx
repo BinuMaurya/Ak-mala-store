@@ -110,6 +110,7 @@ export const ProductDetailModal: React.FC = () => {
   const sizeObj = product.availableSizes.find((s) => s.size === selectedSize);
   const calculatedPrice = product.price + (sizeObj?.extraPrice || 0);
   const calculatedOriginal = product.originalPrice + (sizeObj?.extraPrice || 0);
+  const savings=calculatedOriginal>calculatedPrice?Math.round((1-calculatedPrice/calculatedOriginal)*100):0;
   const isWish = isInWishlist(product.id);
   const reviewSummary = reviewSummaries.find((summary) => summary.productId === product.id);
   const averageRating = reviewSummary?.reviewCount ? reviewSummary.averageRating.toFixed(1) : null;
@@ -205,7 +206,7 @@ export const ProductDetailModal: React.FC = () => {
               </button>
 
               <span className="absolute top-3 left-3 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-red-600 text-white shadow-md">
-                {product.discountPercent > 0 ? `${product.discountPercent}% OFF` : "SIZE-WISE PRICE"}
+                {savings > 0 ? `${savings}% OFF` : "SIZE-WISE PRICE"}
               </span>
             </div>
 
@@ -325,12 +326,12 @@ export const ProductDetailModal: React.FC = () => {
               <span className="text-3xl font-black text-[#F3E5AB]">
                 ₹{calculatedPrice}
               </span>
-              <span className="text-sm text-gray-400 line-through">
+              {savings>0&&<><span className="text-sm text-gray-400 line-through">
                 ₹{calculatedOriginal}
               </span>
               <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                {product.discountPercent}% OFF
-              </span>
+                {savings}% OFF
+              </span></>}
             </div>
 
             {/* SELECT SIZE */}
@@ -345,7 +346,7 @@ export const ProductDetailModal: React.FC = () => {
                 </button>
               </div>
 
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 {product.availableSizes.map((sz) => (
                   <button
                     key={sz.size}
@@ -356,8 +357,8 @@ export const ProductDetailModal: React.FC = () => {
                         : 'bg-white/5 border-white/10 text-gray-300 hover:text-white'
                     }`}
                   >
-                    <div className="text-xs font-bold">{sz.name.split(' ')[0]}</div>
-                    <div className="text-[10px] text-gray-400">({sz.size})</div>
+                    <div className="text-xs font-bold">{sz.size}</div>
+                    <div className="text-[10px] text-gray-400">₹{product.price+sz.extraPrice}</div>
                   </button>
                 ))}
               </div>
