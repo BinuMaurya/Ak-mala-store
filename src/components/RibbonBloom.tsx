@@ -58,6 +58,8 @@ export function RibbonBloom({color,setColor,options,names,onDesign}:{color:numbe
  const playing=manual??!reduced;
  const progress=useRef(reduced?1:0);
  const rotation=useRef(0);
+ const scrub=useRef<HTMLInputElement>(null);
+ const [revision,redraw]=useState(0);
  const [turn,rotate]=useState(0);
  const finger=useRef<number|null>(null);
  const [label,setLabel]=useState('Unfold');
@@ -75,6 +77,7 @@ export function RibbonBloom({color,setColor,options,names,onDesign}:{color:numbe
      rotation.current+=dt*.00023;
     }
     const t=progress.current;
+    if(scrub.current)scrub.current.value=String(Math.round(t*100));
     setLabel(t<.24?'Silk ribbon':t<.8?'Petals taking shape':'Ribbon rose');
     draw(ctx!,t,rotation.current+turn,color);
    }
@@ -84,10 +87,10 @@ export function RibbonBloom({color,setColor,options,names,onDesign}:{color:numbe
    });
    observer.observe(el);
    return ()=>{active=false;observer.disconnect();cancelAnimationFrame(raf)};
- },[playing,color,turn]);
+ },[playing,color,turn,revision]);
  return <div className="bloom-stage" id="ribbon-rose">
    <div className="bloom-orbit">
-    <canvas width="680" height="680" role="img" aria-label={names[color]+' ribbon sculpture'} ref={canvas}
+    <canvas width="680" height="680" tabIndex={0} onKeyDown={e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();rotate(v=>v+(e.key==='ArrowLeft'?-.25:.25))}}} role="img" aria-label={names[color]+' ribbon sculpture'} ref={canvas}
       onPointerDown={e=>{finger.current=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)}}
       onPointerMove={e=>{if(finger.current===null)return;const dx=e.clientX-finger.current;finger.current=e.clientX;rotate(v=>v+dx*.014)}}
       onLostPointerCapture={()=>{finger.current=null}}/>
@@ -98,6 +101,11 @@ export function RibbonBloom({color,setColor,options,names,onDesign}:{color:numbe
     <h2>A rose,<br/><em>fold by fold.</em></h2>
     <p>Drag the ribbon to turn it. Pick a shade to carry into your bouquet.</p>
     <div className="ac-colors"><div>{options.map((c,i)=><button key={c} aria-label={'Rose colour '+names[i]} aria-pressed={i===color} style={{background:c}} onClick={()=>setColor(i)}/>)}</div></div>
+    <label style={{display:'block',maxWidth:360,margin:'0 auto 18px 0',color:'#f3d9b7',fontSize:12}}>
+      <span style={{display:'flex',justifyContent:'space-between'}}><span>Ribbon</span><span>Full bloom</span></span>
+      <input ref={scrub} type="range" aria-label="Rose opening" min="0" max="100" defaultValue={reduced?100:0}
+       style={{width:'100%',accentColor:'#efbd78',cursor:'pointer'}} onChange={e=>{progress.current=Number(e.currentTarget.value)/100;change(false);redraw(n=>n+1)}}/>
+    </label>
     <div className="bloom-actions">
      <button aria-label={playing?'Pause rose':'Play rose'} onClick={()=>change(!playing)}>{playing?<Pause size={17}/>:<Play size={17}/>}</button>
      <button aria-label="Replay ribbon animation" onClick={()=>{progress.current=0;rotation.current=0;rotate(0);change(true)}}><RotateCcw size={17}/></button>
