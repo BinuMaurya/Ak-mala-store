@@ -79,6 +79,8 @@ export function CreativeStudio(){
  const [drop,length]=useState(129),[count,flowers]=useState(12),[occasion,preset]=useState(-1);
  const [gift,box]=useState(false),[note,message]=useState('With love'),[status,notify]=useState('');
  const [step,stage]=useState(0);
+ const [card,setCard]=useState('');
+ const viewer=useRef<HTMLDialogElement>(null);
  const art=useRef<SVGSVGElement>(null);
  const gallery=reviews.filter(r=>r.status==='approved'&&r.verifiedDevotee).flatMap(r=>Array.from(new Set([r.photoUrl,...(r.photoUrls||[])])).filter((url):url is string=>!!url&&/^https:\/\//i.test(url)).map(url=>({url,r})));
  function choose(i:number){
@@ -107,7 +109,9 @@ export function CreativeStudio(){
    ctx.fillStyle='#380f20';ctx.fillRect(0,0,1200,1350);ctx.drawImage(pic,0,0,1200,1200);
    ctx.textAlign='center';ctx.font='italic 52px Georgia';ctx.fillStyle='#fff4d9';ctx.fillText(note,600,1268,1090);
    ctx.font='26px sans-serif';ctx.fillText('AK MALA   ·   '+(mala?'Shringar':count+' roses')+'   ·   '+names[a]+' + '+names[b]+'   ·   Concept preview',600,1320);
-   const link=document.createElement('a');link.href=c.toDataURL('image/png');link.download='AK-MALA-design.png';link.click();notify('Your design is ready.');
+   setCard(c.toDataURL('image/png'));
+   notify('');
+   viewer.current?.showModal();
   }catch{notify('Could not save. Please retry when the photo loads.')}
  }
  const steps=[
@@ -116,6 +120,14 @@ export function CreativeStudio(){
  ['Finish the mala','A single pearl and a matching ribbon flower complete the drop.']
  ];
  return <div className="ac" id="create-ribbon">
+  <dialog aria-label="Your design card" ref={viewer} onClose={()=>setCard('')} style={{margin:'auto',width:'min(92vw,60svh,520px)',borderRadius:16,padding:12,background:'#fff7ea',color:'#53142b'}}>
+   {card&&<img style={{width:'100%',height:'auto'}} src={card} alt="Personalised AK MALA design card"/>}
+   <div style={{display:'flex',alignItems:'center',justifyContent:'space-around',fontWeight:650,paddingTop:6}}>
+    <a download="AK-MALA-design.png" href={card} style={{textDecoration:'underline'}}>Download PNG</a>
+    <button onClick={()=>viewer.current?.close()}>Close card</button>
+   </div>
+   <p style={{fontSize:12,textAlign:'center',margin:0}}>On mobile, you can also press and hold the image to save it.</p>
+  </dialog>
   <div className="ac-title"><small>AK MALA &nbsp; ✦ &nbsp; DESIGN STUDIO</small><h2>Make it yours</h2>
    <div className="ac-tabs"><button aria-pressed={mala} onClick={()=>{mode(true);preset(-1);box(false)}}>Laddu Gopal Shringar</button>
    <button aria-pressed={!mala} onClick={()=>{mode(false);box(false)}}>Bouquet builder</button></div>
