@@ -1046,3 +1046,54 @@ html:has(.rs-reel[open]){overflow:hidden}
 .rs .rs-script .rs-watch{order:6}
 }
 @media(prefers-reduced-motion:reduce){.ac *{animation:none!important}}
+
+.bloom-stage{scroll-margin-top:125px;position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1.1fr 1fr;gap:6%;align-items:center;background:radial-gradient(ellipse at 28% 48%,#70263b,#300919 46%,#1c0810);color:#fff0dc;padding:42px max(6vw,(100vw - 1200px)/2)}
+.bloom-orbit{position:relative;isolation:isolate;aspect-ratio:1;display:grid;place-items:center}
+.bloom-orbit:before,.bloom-orbit:after{content:"";position:absolute;inset:5%;border-radius:50%;border:1px dashed #f2c3786b;pointer-events:none;animation:ak-orbit 75s linear infinite;z-index:-1}
+.bloom-orbit:after{inset:10%;border:1px solid #ffcd8b55;box-shadow:0 -4px 26px #f4ad7033,inset 0 20px 90px #ffa17322}
+.bloom-orbit canvas{width:100%;aspect-ratio:1;touch-action:pan-y;cursor:grab;filter:drop-shadow(0 20px 14px #0e0109aa)}
+.bloom-orbit span{position:absolute;bottom:3%;font:italic 19px Georgia,serif;background:#360b1c;padding:3px 18px;border-radius:20px;color:#ffdab1}
+.bloom-copy small{letter-spacing:.26em;color:#ecc58d;font-size:11px}
+.bloom-copy h2{font:normal clamp(46px,5vw,86px)/1.05 'Playfair Display',Georgia,serif;letter-spacing:-.05em;margin:20px 0}
+.bloom-copy em{color:#ffda9e}
+.bloom-copy p{font-size:15px;line-height:1.7;max-width:350px;color:#f9dbcf}
+.bloom-copy .ac-colors{margin:23px 0}
+.bloom-copy .ac-colors button{border:3px solid #300919;outline-color:#fff6cb;cursor:pointer}
+.bloom-actions{display:flex;gap:10px;align-items:center}
+.bloom-actions button{border-radius:32px;border:1px solid #d2ab77;display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.bloom-actions button:last-child{width:auto;background:#f6d197;color:#41101f;font-size:14px;font-weight:700;padding:0 20px}
+.ac-shelf{max-width:1090px;margin:28px auto}
+.ac-shelf>div{display:flex;overflow:auto;gap:14px;padding:12px 0}
+.ac-saved{min-width:178px;border:1px solid #d9b791;background:#fffaf0;border-radius:12px;text-align:center}
+.ac-saved button{display:block;width:100%;font-size:12px;padding:5px 10px}
+.ac-saved button:first-child{padding-top:14px}
+.ac-saved button:last-child{text-decoration:underline}
+.ac-saved span{display:block;width:35px;height:35px;margin:0 auto 6px;border-radius:50%;border:1px solid #d6b585}
+.ac-saved em{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.ac .save-device{font-size:14px;color:#742844;text-decoration:underline;text-underline-offset:4px}
+.rs .rs-script .ac-jump{display:inline-flex;align-items:center;margin-right:18px;padding:0}
+.rs .rs-script .rs-watch{margin-top:12px}
+@media(prefers-reduced-motion:no-preference){
+@supports(animation-timeline:view()){
+.rs .rs-intro .rs-fan{animation:ak-depart linear both;animation-timeline:--studio;animation-range:exit 0% exit 90%}
+@keyframes ak-depart{to{transform:translateY(10%) rotate(4deg) scale(.92)}}
+.rs-book,.ac-grid,.ac-craft,.ac-community,.bloom-copy,.ak-cinematic-frame,.ak-category-grid>div{animation:ak-arrive linear both;animation-timeline:view();animation-range:entry 0% entry 38%}
+@keyframes ak-arrive{from{opacity:.32;transform:translateY(34px) scale(.977)}to{opacity:1;transform:none}}
+}
+.ac-art>svg{animation:ak-unveil .6s both}
+.ac .ac-saved{animation:ak-unveil .38s both}
+.rs :is(button,a){transition:box-shadow .25s,filter .25s}
+.rs :is(button,a):hover{filter:brightness(1.09)}
+}
+@media(max-width:760px){
+.bloom-stage{grid-template-columns:1fr;gap:10px;padding:18px 5% 30px;text-align:center;scroll-margin-top:104px}
+.bloom-orbit{width:min(100%,36svh);margin:auto}
+.bloom-copy h2{font-size:36px;margin:8px auto}
+.bloom-copy h2 br{display:none}.bloom-copy h2 em{margin-left:.18em}
+.bloom-copy p{font-size:14px;margin:auto}
+.bloom-copy .ac-colors{margin:14px auto}
+.bloom-copy .ac-colors>div,.bloom-actions{justify-content:center}
+.rs .rs-script .ac-jump{margin:0;justify-self:center}
+.rs .rs-script .rs-watch{margin:0}
+}
+@media(prefers-reduced-motion:reduce){.bloom-orbit:before,.bloom-orbit:after{animation:none}}
