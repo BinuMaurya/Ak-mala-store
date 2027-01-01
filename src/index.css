@@ -835,3 +835,38 @@ html:has(.ak-closeup[open]){overflow:hidden}
 .ak-inspect:active{cursor:grabbing}
 .ak-inspect img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;will-change:transform}
 @media(max-width:640px){.ak-cinematic-photo .ak-enlarge span{margin:9px;padding:8px 10px;font-size:11px}}
+
+/* Opening sequence */
+.ak-darshan.ak-premiere{background:#210711}
+.ak-premiere .ak-sky,.ak-premiere .ak-rays,.ak-premiere .ak-petals{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:-2}
+.ak-premiere .ak-sky{background:radial-gradient(ellipse at 72% 43%,var(--bloom),transparent 49%),linear-gradient(115deg,#210612 5%,var(--velvet) 65%,#230611)}
+.ak-sky img{width:100%;height:100%;object-fit:cover;opacity:.17;filter:blur(12px);mix-blend-mode:luminosity;mask-image:linear-gradient(105deg,transparent 18%,black 99%)}
+.ak-premiere .ak-rays{background:conic-gradient(from 150deg at 84% -15%,transparent 0deg,#ffd39822 19deg,transparent 24deg,#ffdc9925 32deg,transparent 37deg,#ffdd9922 41deg,transparent 58deg);animation:ak-beam 9s ease-in-out infinite alternate;transform-origin:84% 0}
+@keyframes ak-beam{from{transform:rotate(-8deg);opacity:.5}to{transform:rotate(9deg);opacity:1}}
+.ak-premiere>.ak-petals{z-index:1;perspective:750px}
+.ak-petals i{position:absolute;top:-60px;animation:ak-fall linear infinite}
+.ak-petals i:before{content:"";display:block;aspect-ratio:1.3;border-radius:70% 32% 70% 27% / 70% 48% 68% 37%;background:radial-gradient(ellipse at 20% 8%,#ffddd2,#f57991 35%,#bd234f 69%,#6d1636);box-shadow:inset 2px 2px 3px #ffdeb470,inset -2px -2px 4px #71002180;animation:ak-tumble 5s ease-in-out infinite alternate}
+.ak-petals i:nth-child(even):before{animation-duration:3.2s;animation-direction:alternate-reverse}
+.ak-petals i:nth-child(3n){filter:blur(2px)}
+@keyframes ak-tumble{from{transform:rotateX(36deg) rotateY(-32deg) rotateZ(-35deg)}to{transform:rotateX(213deg) rotateY(56deg) rotateZ(230deg)}}
+@keyframes ak-fall{0%{transform:translate3d(0,0,0);opacity:0}15%,69%{opacity:.78}36%{transform:translate3d(-4vw,38vh,32px)}74%{transform:translate3d(3vw,78vh,-40px)}100%{transform:translate3d(-5vw,120vh,0);opacity:0}}
+.ak-premiere .ak-copy>*{animation:ak-unveil .95s cubic-bezier(.2,.65,.18,1) both}
+.ak-premiere .ak-copy h1{animation-delay:.1s}
+.ak-premiere .ak-copy h1 em{animation:ak-unveil 1s .28s both}
+.ak-premiere .ak-copy p{animation-delay:.38s}
+.ak-premiere .ak-copy .ak-links{animation-delay:.48s}
+@keyframes ak-unveil{from{opacity:0;transform:translateY(21px);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+.ak-premiere .ak-portrait{isolation:isolate}
+.ak-premiere .ak-portrait .ak-shot-image{position:absolute;inset:0;animation:none;object-position:50% 50%}
+.ak-premiere .ak-portrait span{z-index:2;pointer-events:none;background:linear-gradient(transparent,#21000afb)}
+.ak-premiere .ak-portrait .ak-light{position:absolute;inset:0;background:linear-gradient(115deg,transparent 33%,#fff2c74a 48%,transparent 62%);animation:ak-glint 2.5s .2s both;pointer-events:none}
+@keyframes ak-glint{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
+.ak-premiere .ak-switch{gap:clamp(8px,1.1vw,18px)}
+.ak-switch .ak-timer{width:44px;height:44px;position:relative}
+.ak-timer svg:first-child{position:absolute;inset:-1px;transform:rotate(-90deg)}
+.ak-timer circle{stroke-dasharray:100;stroke-dashoffset:100;animation:ak-count 7s linear forwards}
+@keyframes ak-count{to{stroke-dashoffset:0}}
+.ak-premiere[data-still=true] :is(.ak-petals i,.ak-halo svg,.ak-rays,.ak-dust b,.ak-timer circle,.ak-light),.ak-premiere[data-still=true] .ak-petals i:before{animation-play-state:paused}
+.ak-premiere .ak-stage:has(.ak-portrait:hover) .ak-timer circle{animation-play-state:paused}
+@media(max-width:760px){.ak-premiere .ak-petals i:nth-child(even){display:none}.ak-premiere .ak-switch i{width:56px}.ak-premiere .ak-switch{gap:11px}.ak-premiere .ak-halo{opacity:.22}}
+@media(prefers-reduced-motion:reduce){.ak-premiere .ak-petals,.ak-premiere .ak-rays,.ak-premiere .ak-light,.ak-premiere .ak-timer{display:none}}
