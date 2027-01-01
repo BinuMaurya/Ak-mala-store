@@ -1,3 +1,4 @@
+import {withPrices} from '../data/sizePricing';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   Product,
@@ -23,7 +24,7 @@ import { supabase } from '../services/supabase';
 import { isOfferActive } from '../utils/offers';
 import type { Session } from '@supabase/supabase-js';
 
-type MalaSize = '4"' | '6"' | '8"' | '10"' | '12"' | '16"' | '22"' | '28"' | '36"';
+type MalaSize = Product['availableSizes'][number]['size'];
 
 const defaultSiteAssets: SiteAssetsConfig = {
   heroGaneshaImage: '/ganpati_bappa_3d.jpg',
@@ -180,13 +181,14 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [allProducts, setAllProducts] = useState<Product[]>(products);
+  const [allProducts, setAllProducts] = useState<Product[]>(()=>products.map(withPrices));
   const [siteAssets, setSiteAssets] = useState<SiteAssetsConfig>(defaultSiteAssets);
   const [galleryItems, setGalleryItems] = useState<MediaItem[]>(initialGalleryItems);
   const [videosList, setVideosList] = useState<VideoItem[]>(defaultVideos);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [reviewSummaries, setReviewSummaries] = useState<ProductReviewSummary[]>([]);
   const [storeContentReady, setStoreContentReady] = useState(false);
+  const lastStore = React.useRef<StoreContent|null>(null);
   const storeContentSaveQueue = React.useRef<Promise<void>>(Promise.resolve());
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -445,7 +447,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             throw new Error('Shared store content has an invalid format.');
           }
           if (active) {
-            setAllProducts(content.products);
+            setAllProducts(content.products.map(withPrices));
             setSiteAssets({ ...defaultSiteAssets, ...content.siteAssets });
             setGalleryItems(content.galleryItems);
             setVideosList(content.videosList);
@@ -467,7 +469,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [storeContentReady, isOwner, showNotification]);
 
   useEffect(() => {
-    if (!storeContentReady || (!isOwner && !adminAccessToken)) return;
+    if (!storeContentReady) return;
+    const last=lastStore.current;
+    if(!last){lastStore.current={products:allProducts,siteAssets,galleryItems,videosList};return}
+    if(!isOwner && !adminAccessToken)return;
+    if(last.products===allProducts&&last.siteAssets===siteAssets&&last.galleryItems===galleryItems&&last.videosList===videosList)return;
     const content: StoreContent = { products: allProducts, siteAssets, galleryItems, videosList };
     const timeout = window.setTimeout(() => {
       storeContentSaveQueue.current = storeContentSaveQueue.current
@@ -493,6 +499,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
           const result = (await response.json()) as { error?: string };
           if (!response.ok) throw new Error(result.error || 'Shared store changes could not be saved.');
+          lastStore.current=content;
           showNotification('Store changes are saved and live for all visitors.');
         })
         .catch((error: unknown) => {
@@ -718,12 +725,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.removeItem('ak_mala_site_assets');
     localStorage.removeItem('ak_mala_gallery');
     localStorage.removeItem('ak_mala_videos');
-    setAllProducts(products);
+    setAllProducts(products.map(withPrices));
     setSiteAssets(defaultSiteAssets);
     setGalleryItems(initialGalleryItems);
     setVideosList(defaultVideos);
     showNotification('All site media and products restored to default state.');
   };
+
+  useEffect(()=>{
+    if(!storeContentReady)return;
+    setCart(old=>old.map(item=>{
+      const product=allProducts.find(p=>p.id===item.productId);
+      const opt=product?.availableSizes.find(s=>s.size===item.selectedSize);
+      return product&&opt?{...item,product,pricePerUnit:product.price+opt.extraPrice}:item;
+    }));
+  },[allProducts,storeContentReady]);
 
   // Cart operations
   const addToCart = (
@@ -739,7 +755,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const existing = prev.find((item) => item.id === cartItemId);
       if (existing) {
         return prev.map((item) =>
-          item.id === cartItemId ? { ...item, quantity: item.quantity + 1 } : item
+          item.id === cartItemId ? { ...item, product,pricePerUnit:unitPrice, quantity: item.quantity + 1 } : item
         );
       }
       const nextItem: CartItem = {
