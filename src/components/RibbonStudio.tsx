@@ -1,3 +1,4 @@
+import {photos,chapters,archive} from './MakerPhotos';
 import {useApp} from '../context/AppContext';
 import {CreativeStudio} from './CreativeStudio';
 import React, {useEffect,useRef,useState} from 'react';
@@ -5,24 +6,7 @@ import {motion,AnimatePresence,useReducedMotion} from 'motion/react';
 import {ArrowLeft,ArrowRight,ArrowDown,Play,X} from 'lucide-react';
 import {MalaZoom} from './MalaZoom';
 
-const photos: Record<number,string> = {
-  "38226": "https://res.cloudinary.com/thau92tz/image/upload/v1798803065/ak-mala/ribbon-studio/38226.webp",
-  "38227": "https://res.cloudinary.com/thau92tz/image/upload/v1798803108/ak-mala/ribbon-studio/38227.webp",
-  "38228": "https://res.cloudinary.com/thau92tz/image/upload/v1798803096/ak-mala/ribbon-studio/38228.webp",
-  "38229": "https://res.cloudinary.com/thau92tz/image/upload/v1798803092/ak-mala/ribbon-studio/38229.webp",
-  "38230": "https://res.cloudinary.com/thau92tz/image/upload/v1798803076/ak-mala/ribbon-studio/38230.webp",
-  "39920": "https://res.cloudinary.com/thau92tz/image/upload/v1798803055/ak-mala/ribbon-studio/39920.webp",
-  "39921": "https://res.cloudinary.com/thau92tz/image/upload/v1798803086/ak-mala/ribbon-studio/39921.webp",
-  "39923": "https://res.cloudinary.com/thau92tz/image/upload/v1798803104/ak-mala/ribbon-studio/39923.webp",
-  "39924": "https://res.cloudinary.com/thau92tz/image/upload/v1798803115/ak-mala/ribbon-studio/39924.webp"
-};
 const portraits=["https://res.cloudinary.com/thau92tz/image/upload/v1798804288/ak-mala/ribbon-studio/atelier-rose.webp","https://res.cloudinary.com/thau92tz/image/upload/v1798804283/ak-mala/ribbon-studio/atelier-ruby.webp","https://res.cloudinary.com/thau92tz/image/upload/v1798804292/ak-mala/ribbon-studio/atelier-blue.webp"];
-const chapters=[
- {title:'Ember & Gold',kind:'Ribbon bouquet',tone:'#842d19',text:'Ruby and saffron ribbon roses, tucked into a black wrap edged with pearls.',ids:[39920,39924,39923,39921],views:['Rose detail','Open bouquet','Wrapped bouquet','Side view']},
- {title:'Sindoor',kind:'Red ribbon mala',tone:'#82102a',text:'Little folds of scarlet satin frame rows of white beads and a single pearl drop.',ids:[38228,38226,38227],views:['Full mala','Pearl detail','Ribbon tie']},
- {title:'Neel',kind:'Blue ribbon mala',tone:'#243565',text:'Royal blue pleats, gold accents and pale beads, finished with a matching ribbon tie.',ids:[38230,38229],views:['Full mala','Packed mala']}
-];
-
 function Satin({still}:{still:boolean}){
  const ref=useRef<HTMLCanvasElement>(null);
  useEffect(()=>{
@@ -67,7 +51,7 @@ export function RibbonStudio({shop}:{shop:()=>void}){
  const start=useRef<[number,number]|null>(null);
  useEffect(()=>{
   const anchor=window.location.hash.slice(1);
-  if(['ribbon-rose','create-ribbon','ribbon-album','originals','mala-fit'].includes(anchor))document.getElementById(anchor)?.scrollIntoView();
+  if(['ribbon-rose','create-ribbon','ribbon-album','originals','mala-fit','story','reviews-photos','care'].includes(anchor))document.getElementById(anchor)?.scrollIntoView();
   const watch=new IntersectionObserver(([e])=>setVisible(e.isIntersecting));
   if(intro.current)watch.observe(intro.current);
   return ()=>watch.disconnect();
@@ -77,7 +61,7 @@ export function RibbonStudio({shop}:{shop:()=>void}){
    reel.current?.showModal();
    if(video.current){video.current.currentTime=0;void video.current.play().catch(()=>{});}
  }
- return <div className="rs">
+ return <div className="rs" id="studio-top">
   <div className="rs-intro" ref={intro}>
    <div className="rs-script">
     <small>AK MALA &nbsp; / &nbsp; RIBBON STUDIO</small>
@@ -92,7 +76,7 @@ export function RibbonStudio({shop}:{shop:()=>void}){
      <a href="#create-ribbon" className="ac-jump">Shringar &amp; bouquets ↓</a>
     </div>
     <div style={{display:'flex',gap:'1rem',order:6}}>
-     <a href="#originals" className="ac-jump">Original photos ↓</a>
+     <a href="#reviews-photos" className="ac-jump">Reviews &amp; photos ↓</a>
      <a href="#mala-fit" className="ac-jump">Size guide ↓</a>
     </div>
     <button className="rs-watch" onClick={watchFilm}><Play size={14} fill="currentColor"/> Watch bouquet film</button>
@@ -148,11 +132,6 @@ export function RibbonStudio({shop}:{shop:()=>void}){
  </div>
 }
 
-// Extend chapters with original photo IDs and corresponding views.
-const archive=chapters.flatMap(c=>c.ids.map((id,i)=>({id,src:photos[id],title:c.title,detail:c.views[i]}))).sort((a,b)=>{
- const rank=(p:typeof a)=>chapters.find(c=>c.title===p.title)!.ids.indexOf(p.id);
- return rank(a)-rank(b)
-});
 function Lookbook(){
  const {allProducts,setSelectedProductForDetail}=useApp();
  const reduced=useReducedMotion();
@@ -163,6 +142,18 @@ function Lookbook(){
  const list=archive.filter(p=>filter==='All'||p.title===filter);
  const current=list[index]||list[0];
  const shift=(n:number)=>{focusPhoto((index+n+list.length)%list.length);magnify(false)};
+ const [voice,setVoice]=useState('');
+ const speaking=useRef(false);
+ useEffect(()=>()=>{if(speaking.current)window.speechSynthesis?.cancel()},[]);
+ function listen(){
+   if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){setVoice('इस ब्राउज़र में आवाज़ उपलब्ध नहीं है।');return}
+   if(speaking.current){speaking.current=false;window.speechSynthesis.cancel();setVoice('');return}
+   const line=new SpeechSynthesisUtterance('अपनी माला को सीधा रखकर उसकी पूरी लंबाई और गले से नीचे तक की दूरी नापें। एक इंच में दो दशमलव पाँच चार सेंटीमीटर होते हैं। नीचे साइज़ चुनकर डिज़ाइन देखें। ऑर्डर करने से पहले प्रोडक्ट में साइज़ दोबारा चुनें।');
+   line.lang='hi-IN';line.rate=.9;
+   line.onend=()=>{speaking.current=false;setVoice('')};
+   line.onerror=()=>{if(speaking.current)setVoice('आवाज़ उपलब्ध नहीं है।');speaking.current=false};
+   speaking.current=true;setVoice('stop');window.speechSynthesis.speak(line);
+ }
  const available=allProducts.filter(p=>p.inStock&&(p.stockQuantity===undefined||p.stockQuantity>0)&&p.image);
  const sizes=Array.from(new Set(available.flatMap(p=>p.availableSizes.map(s=>s.size)))).sort((a,b)=>parseFloat(a)-parseFloat(b));
  const chosen=sizes.find(s=>s===size)||sizes[0];
@@ -207,8 +198,8 @@ function Lookbook(){
  @media(max-width:650px){.akshots{grid-template-columns:repeat(2,1fr);gap:16px 12px}.akfoil button{font-size:13px;padding:9px 11px}.akfit{padding:28px 14px}.akpick b{font-size:17px}.akshots b{font-size:18px}}
  @media(prefers-reduced-motion:reduce){.akshots button:hover img{transform:none}}
  `}</style>
- <small>01 &nbsp; / &nbsp; THE ORIGINALS</small>
- <h2>Through the lens</h2>
+ <small>01 &nbsp; / &nbsp; AK MALA ORIGINALS</small>
+ <h2>From our workshop</h2>
  <p>See the ribbon folds, pearl details and finished pieces in our original photographs.</p>
  <div className="akfoil">{['All',...chapters.map(c=>c.title)].map((t,i)=><button key={t} aria-pressed={filter===t} onClick={()=>{filterBy(t);show(0);focusPhoto(0)}}>{['All','Bouquets','Red malas','Blue malas'][i]||t}</button>)}</div>
  <div className="akshots">{list.slice(page*6,page*6+6).map((p,i)=><motion.button key={p.id} initial={reduced?false:{opacity:0,y:24}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:reduced?0:i*.055}} onClick={()=>{focusPhoto(page*6+i);magnify(false);viewer.current?.showModal()}}>
@@ -223,15 +214,23 @@ function Lookbook(){
  <div className="akfit" id="mala-fit">
  <small>02 &nbsp; / &nbsp; SIZE GUIDE</small><h2>Find your mala</h2>
  <p>Lay a mala that fits flat beside a ruler. Compare the full length and hanging drop with the product details before ordering. One inch equals 2.54 cm.</p>
+ <div className="akfoil"><button onClick={listen}>{voice==='stop'?'रोकें':'साइज़ गाइड हिंदी में सुनें'}</button></div>
+ {voice&&voice!=='stop'&&<p role="status">{voice}</p>}
  {chosen?<><div className="akfoil">{sizes.map(s=><button key={s} aria-pressed={s===chosen} onClick={()=>{pick(s);move(0)}}>{s}</button>)}</div>
  <div aria-live="polite">{Number.isFinite(parseFloat(chosen))&&<span>{(parseFloat(chosen)*2.54).toFixed(1)} cm · </span>}{matches.length} available designs</div>
  {matches.slice(first,first+2).map(p=><motion.button initial={reduced?false:{opacity:0,x:-12}} animate={{opacity:1,x:0}} className="akpick" key={chosen+p.id} onClick={()=>setSelectedProductForDetail(p)}><img src={p.image} alt="" loading="lazy"/><span><b>{p.name}</b>{chosen} · ₹{p.price+(p.availableSizes.find(s=>s.size===chosen)?.extraPrice||0)}</span><ArrowRight size={19}/></motion.button>)}
  {matches.length>2&&<div className="akfoil"><button disabled={!first} onClick={()=>move(first-2)}>Previous</button><button disabled={first+2>=matches.length} onClick={()=>move(first+2)}>More designs</button></div>}
  <p>Select your size again on the product page.</p></>:<p>No sizes available right now.</p>}
  </div>
- <small>03 &nbsp; / &nbsp; CARE NOTES</small><h2>Keep the folds beautiful</h2>
+ <small id="care" style={{scrollMarginTop:130}}>03 &nbsp; / &nbsp; CARE NOTES</small><h2>Keep the folds beautiful</h2>
  <details><summary>How should I store a ribbon mala?</summary><p>Lay it flat in a dry box, with the ties loose. Keep heavy pieces away from the pleats so the ribbon keeps its shape.</p></details>
  <details><summary>How do I clean the pearl details?</summary><p>Use a soft dry cloth. Avoid soaking the ribbon or spraying perfume directly onto the beads.</p></details>
  <details><summary>Which photos show the handmade finish?</summary><p>The Originals gallery above shows our actual samples. Studio previews are styling ideas. Check the product photos for the piece you want to order.</p></details>
+ <nav aria-label="Studio shortcuts" style={{margin:'40px auto 0',padding:'32px 15px',borderRadius:'60px 60px 8px 8px',background:'linear-gradient(135deg,#401125,#751a32)',color:'#ffe1ad'}}>
+ <b style={{font:'26px Georgia',letterSpacing:5}}>AK MALA</b>
+ <p>Hand-folded ribbon, from shringar to bouquets.</p>
+ <div style={{display:'flex',justifyContent:'center',gap:'14px 24px',flexWrap:'wrap',fontSize:14,textDecoration:'underline',textUnderlineOffset:5}}>
+ <a href="#create-ribbon">Festival studio</a><a href="#story">Making a mala</a><a href="#reviews-photos">Reviews &amp; photos</a><a href="#mala-fit">Size guide</a><a href="#studio-top">Back to top ↑</a>
+ </div></nav>
  </section>
 }
