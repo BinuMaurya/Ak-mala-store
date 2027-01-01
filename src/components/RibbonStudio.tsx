@@ -1,3 +1,4 @@
+import {CreativeStudio} from './CreativeStudio';
 import React, {useEffect,useRef,useState} from 'react';
 import {motion,AnimatePresence,useReducedMotion} from 'motion/react';
 import {ArrowLeft,ArrowRight,ArrowDown,Play,X} from 'lucide-react';
@@ -83,6 +84,7 @@ export function RibbonStudio({shop}:{shop:()=>void}){
      <a href="#ribbon-album">Explore designs <ArrowDown size={16}/></a>
      <button onClick={shop}>Shop malas <ArrowRight size={16}/></button>
     </div>
+    <a href="#create-ribbon" className="ac-jump">Try Shringar &amp; design a bouquet →</a>
     <button className="rs-watch" onClick={watchFilm}><Play size={14} fill="currentColor"/> Watch bouquet film</button>
    </div>
    <div className="rs-fan" role="group" aria-label="Choose a studio design">
@@ -131,5 +133,6 @@ export function RibbonStudio({shop}:{shop:()=>void}){
     </div>
    </div>
   </div>
+  <CreativeStudio/>
  </div>
 }
