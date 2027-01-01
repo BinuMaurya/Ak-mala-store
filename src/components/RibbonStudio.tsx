@@ -1,3 +1,4 @@
+import {useApp} from '../context/AppContext';
 import {CreativeStudio} from './CreativeStudio';
 import React, {useEffect,useRef,useState} from 'react';
 import {motion,AnimatePresence,useReducedMotion} from 'motion/react';
@@ -66,7 +67,7 @@ export function RibbonStudio({shop}:{shop:()=>void}){
  const start=useRef<[number,number]|null>(null);
  useEffect(()=>{
   const anchor=window.location.hash.slice(1);
-  if(['ribbon-rose','create-ribbon','ribbon-album'].includes(anchor))document.getElementById(anchor)?.scrollIntoView();
+  if(['ribbon-rose','create-ribbon','ribbon-album','originals','mala-fit'].includes(anchor))document.getElementById(anchor)?.scrollIntoView();
   const watch=new IntersectionObserver(([e])=>setVisible(e.isIntersecting));
   if(intro.current)watch.observe(intro.current);
   return ()=>watch.disconnect();
@@ -89,6 +90,10 @@ export function RibbonStudio({shop}:{shop:()=>void}){
     <div style={{display:'flex',gap:'1rem',order:5,flexWrap:'wrap'}}>
      <a href="#ribbon-rose" className="ac-jump">3D ribbon rose ↓</a>
      <a href="#create-ribbon" className="ac-jump">Shringar &amp; bouquets ↓</a>
+    </div>
+    <div style={{display:'flex',gap:'1rem',order:6}}>
+     <a href="#originals" className="ac-jump">Original photos ↓</a>
+     <a href="#mala-fit" className="ac-jump">Size guide ↓</a>
     </div>
     <button className="rs-watch" onClick={watchFilm}><Play size={14} fill="currentColor"/> Watch bouquet film</button>
    </div>
@@ -139,5 +144,94 @@ export function RibbonStudio({shop}:{shop:()=>void}){
    </div>
   </div>
   <CreativeStudio/>
+  <Lookbook/>
  </div>
+}
+
+// Extend chapters with original photo IDs and corresponding views.
+const archive=chapters.flatMap(c=>c.ids.map((id,i)=>({id,src:photos[id],title:c.title,detail:c.views[i]}))).sort((a,b)=>{
+ const rank=(p:typeof a)=>chapters.find(c=>c.title===p.title)!.ids.indexOf(p.id);
+ return rank(a)-rank(b)
+});
+function Lookbook(){
+ const {allProducts,setSelectedProductForDetail}=useApp();
+ const reduced=useReducedMotion();
+ const [filter,filterBy]=useState('All'),[page,show]=useState(0),[index,focusPhoto]=useState(0),[zoom,magnify]=useState(false);
+ const [size,pick]=useState(''),[offset,move]=useState(0);
+ const viewer=useRef<HTMLDialogElement>(null);
+ const turnPage=(n:number)=>{show(n);document.getElementById('originals')?.scrollIntoView({behavior:reduced?'instant':'smooth'})};
+ const list=archive.filter(p=>filter==='All'||p.title===filter);
+ const current=list[index]||list[0];
+ const shift=(n:number)=>{focusPhoto((index+n+list.length)%list.length);magnify(false)};
+ const available=allProducts.filter(p=>p.inStock&&(p.stockQuantity===undefined||p.stockQuantity>0)&&p.image);
+ const sizes=Array.from(new Set(available.flatMap(p=>p.availableSizes.map(s=>s.size)))).sort((a,b)=>parseFloat(a)-parseFloat(b));
+ const chosen=sizes.find(s=>s===size)||sizes[0];
+ const matches=available.filter(p=>p.availableSizes.some(s=>s.size===chosen));
+ const first=offset<matches.length?offset:0;
+ return <section className="akfolio" id="originals" aria-label="Original photography">
+ <style>{`
+ .akfolio{background:#fcf5e9;color:#53162a;padding:clamp(36px,6vw,95px) 5vw;text-align:center;scroll-margin-top:112px}
+ .akfolio h2{font:normal clamp(34px,5vw,76px)/1.05 Georgia,serif;letter-spacing:-.038em;margin:14px 0}
+ .akfolio small{font:600 11px/1.5 system-ui;letter-spacing:.22em;color:#956430}
+ .akfolio p{font:400 15px/1.65 system-ui;max-width:550px;margin:12px auto;color:inherit}
+ .akfolio button{cursor:pointer;color:inherit}
+ .akfoil{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:7px;margin:22px auto}
+ .akfoil button{padding:9px 15px;border:1px solid #b89274;border-radius:30px;font:500 14px/1.25 system-ui}
+ .akfoil button[aria-pressed=true],.akfoil button:hover{background:#60142c;color:#fff1dc}
+ .akfoil button:disabled{opacity:.32;cursor:default}
+ .akshots{display:grid;grid-template-columns:repeat(3,1fr);gap:24px 2vw;max-width:1090px;margin:auto}
+ .akshots button{text-align:left;min-width:0}
+ .akshots span{display:block;overflow:hidden;border-radius:48% 48% 5px 5px;background:#ebdac0;margin-bottom:11px}
+ .akshots img{display:block;aspect-ratio:4/5;width:100%;object-fit:cover;transition:transform .8s}
+ .akshots button:hover img{transform:scale(1.08)}
+ .akshots b,.akfit b{font:normal clamp(19px,2vw,30px) Georgia,serif;display:block}
+ .akshots em{font:13px system-ui;color:#78513d}
+ .akviewer{margin:auto;background:#230912;color:#fff5dd;width:min(94vw,760px);max-height:94dvh;overflow:auto;border-radius:14px;padding:12px;overscroll-behavior:contain}
+ .akviewer::backdrop{background:#15040bde}
+ .akviewer header,.akviewer nav{display:flex;align-items:center;justify-content:space-between;gap:8px;font:15px Georgia,serif}
+ .akviewer button{padding:10px}
+ .akviewer .aklarge{display:block;width:100%;height:62dvh;overflow:auto;padding:0;cursor:zoom-in}
+ .aklarge img{width:100%;height:100%;object-fit:contain;max-width:none}
+ .aklarge[aria-pressed=true] img{height:auto;width:200%}
+ .akfit{background:radial-gradient(ellipse at top left,#831f41,#370b1c 78%);color:#ffe9c8;padding:clamp(26px,4vw,65px);margin:55px auto 35px;max-width:1120px;border-radius:15px;scroll-margin-top:110px}
+ .akfit small{color:#eaba79}
+ .akfit .akfoil button[aria-pressed=true]{color:#421024;background:#ffdfae}
+ .akfit .akfoil{margin:14px auto}
+ .akfit .akpick{display:flex;align-items:center;max-width:550px;width:100%;margin:12px auto;gap:16px;text-align:left;border-top:1px solid #ffdfae44;padding-top:12px;font-size:14px}
+ .akpick img{width:78px;height:88px;object-fit:cover;border-radius:45px 45px 3px 3px}
+ .akpick span{flex:1;overflow-wrap:anywhere}
+ .akpick b{margin-bottom:6px;font-size:20px}
+ .akfolio details{max-width:780px;margin:auto;border-bottom:1px solid #d8bd99;text-align:left;padding:18px 0}
+ .akfolio summary{cursor:pointer;font:20px Georgia,serif}
+ .akfolio details p{margin:12px 0 0}
+ @media(max-width:650px){.akshots{grid-template-columns:repeat(2,1fr);gap:16px 12px}.akfoil button{font-size:13px;padding:9px 11px}.akfit{padding:28px 14px}.akpick b{font-size:17px}.akshots b{font-size:18px}}
+ @media(prefers-reduced-motion:reduce){.akshots button:hover img{transform:none}}
+ `}</style>
+ <small>01 &nbsp; / &nbsp; THE ORIGINALS</small>
+ <h2>Through the lens</h2>
+ <p>See the ribbon folds, pearl details and finished pieces in our original photographs.</p>
+ <div className="akfoil">{['All',...chapters.map(c=>c.title)].map((t,i)=><button key={t} aria-pressed={filter===t} onClick={()=>{filterBy(t);show(0);focusPhoto(0)}}>{['All','Bouquets','Red malas','Blue malas'][i]||t}</button>)}</div>
+ <div className="akshots">{list.slice(page*6,page*6+6).map((p,i)=><motion.button key={p.id} initial={reduced?false:{opacity:0,y:24}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:reduced?0:i*.055}} onClick={()=>{focusPhoto(page*6+i);magnify(false);viewer.current?.showModal()}}>
+ <span><img loading="lazy" src={p.src} alt=""/></span><b>{p.title}</b><em>{p.detail} ↗</em>
+ </motion.button>)}</div>
+ <div className="akfoil">{page>0&&<button onClick={()=>turnPage(page-1)}>← Previous</button>}<span aria-live="polite">{page*6+1}–{Math.min(page*6+6,list.length)} of {list.length} photos</span>{(page+1)*6<list.length&&<button onClick={()=>turnPage(page+1)}>Next photos →</button>}</div>
+ <dialog ref={viewer} className="akviewer" aria-label="Photo close-up" onKeyDown={e=>{if(!zoom&&e.key==='ArrowRight')shift(1);if(!zoom&&e.key==='ArrowLeft')shift(-1)}}>
+ <header><span aria-live="polite">{current.title} · {current.detail} · {index+1}/{list.length}</span><button aria-label="Close photo" onClick={()=>viewer.current?.close()}><X/></button></header>
+ <button key={current.id} className="aklarge" aria-label="Magnify photograph" aria-pressed={zoom} onClick={()=>magnify(!zoom)}><img loading="lazy" src={current.src} alt={current.detail}/></button>
+ <nav><button aria-label="Previous photo" onClick={()=>shift(-1)}><ArrowLeft/></button><button onClick={()=>magnify(!zoom)}>{zoom?'Fit image':'Zoom in +'}</button><button aria-label="Next photo" onClick={()=>shift(1)}><ArrowRight/></button></nav>
+ </dialog>
+ <div className="akfit" id="mala-fit">
+ <small>02 &nbsp; / &nbsp; SIZE GUIDE</small><h2>Find your mala</h2>
+ <p>Lay a mala that fits flat beside a ruler. Compare the full length and hanging drop with the product details before ordering. One inch equals 2.54 cm.</p>
+ {chosen?<><div className="akfoil">{sizes.map(s=><button key={s} aria-pressed={s===chosen} onClick={()=>{pick(s);move(0)}}>{s}</button>)}</div>
+ <div aria-live="polite">{Number.isFinite(parseFloat(chosen))&&<span>{(parseFloat(chosen)*2.54).toFixed(1)} cm · </span>}{matches.length} available designs</div>
+ {matches.slice(first,first+2).map(p=><motion.button initial={reduced?false:{opacity:0,x:-12}} animate={{opacity:1,x:0}} className="akpick" key={chosen+p.id} onClick={()=>setSelectedProductForDetail(p)}><img src={p.image} alt="" loading="lazy"/><span><b>{p.name}</b>{chosen} · ₹{p.price+(p.availableSizes.find(s=>s.size===chosen)?.extraPrice||0)}</span><ArrowRight size={19}/></motion.button>)}
+ {matches.length>2&&<div className="akfoil"><button disabled={!first} onClick={()=>move(first-2)}>Previous</button><button disabled={first+2>=matches.length} onClick={()=>move(first+2)}>More designs</button></div>}
+ <p>Select your size again on the product page.</p></>:<p>No sizes available right now.</p>}
+ </div>
+ <small>03 &nbsp; / &nbsp; CARE NOTES</small><h2>Keep the folds beautiful</h2>
+ <details><summary>How should I store a ribbon mala?</summary><p>Lay it flat in a dry box, with the ties loose. Keep heavy pieces away from the pleats so the ribbon keeps its shape.</p></details>
+ <details><summary>How do I clean the pearl details?</summary><p>Use a soft dry cloth. Avoid soaking the ribbon or spraying perfume directly onto the beads.</p></details>
+ <details><summary>Which photos show the handmade finish?</summary><p>The Originals gallery above shows our actual samples. Studio previews are styling ideas. Check the product photos for the piece you want to order.</p></details>
+ </section>
 }
