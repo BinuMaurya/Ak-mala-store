@@ -132,7 +132,7 @@ const MalaCollection: React.FC = () => {
           <h1>{siteAssets.heroHeadline} <em>{siteAssets.heroHeadlineHighlight}</em></h1>
           <p>{siteAssets.heroSubtitle?.includes('Dutch roses') ? 'A ribbon folded by hand, a pearl threaded with care. Choose a mala for your Laddu Gopal.' : siteAssets.heroSubtitle}</p>
           <div className="ak-links">
-            <button onClick={()=>scrollTo(document.getElementById('cinematic-mala-showcase')?'cinematic-mala-showcase':'bestsellers-section')}>{t('shopCollection')} <ArrowRight size={17}/></button>
+            <button onClick={()=>{setSelectedCategory('all');scrollTo('bestsellers-section')}}>{t('shopCollection')} <ArrowRight size={17}/></button>
             {mala && <button className="ak-watch" onClick={showFilm} aria-haspopup="dialog"><GalleryVerticalEnd size={17}/>Mala Stories</button>}
             <button onClick={()=>setIsCustomBuilderOpen(true)}><Flower2 size={17}/>{t('customizeMala')}</button>
           </div>
