@@ -806,7 +806,8 @@ html:has(.ak-film[open]){overflow:hidden}
 }
 @media(prefers-reduced-motion:no-preference){
  @supports(animation-timeline:view()){
-  .ak-shot .ak-print img,.ak-shot .ak-verse{animation:ak-focus linear both;animation-timeline:view(block);animation-range:entry 0% exit 100%}
+  .ak-shot{view-timeline-name:--ak-chapter;overflow:clip}
+  .ak-shot .ak-print img,.ak-shot .ak-verse{animation:ak-focus linear both;animation-timeline:--ak-chapter;animation-range:cover 0% cover 100%}
   .ak-shot .ak-verse{animation-name:ak-title}
   @keyframes ak-focus{0%{opacity:.1;transform:translateY(-6%) scale(.86)}38%,62%{opacity:1;transform:none}100%{opacity:.1;transform:translateY(6%) scale(1.12)}}
   @keyframes ak-title{0%,100%{opacity:0;transform:translateY(24px)}40%,60%{opacity:1;transform:none}}
