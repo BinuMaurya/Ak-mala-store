@@ -1,3 +1,4 @@
+import {MakerPhotos} from '../MakerPhotos';
 import React, { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import type { MalaSize, Review } from '../../types';
@@ -300,6 +301,9 @@ export const ProductDetailModal: React.FC = () => {
               सुनिए इस माला के बारे में
             </button>
 
+            <h3 className="text-lg font-semibold text-amber-100">Reviews &amp; photos</h3>
+            <MakerPhotos/>
+            <h4 className="text-sm font-semibold text-white">Customer reviews</h4>
             {productReviews.slice(0, 2).map((review) => (
               <article key={review.id} className="p-3 rounded-xl bg-white/[0.03] border border-white/10">
                 <div className="flex items-start justify-between gap-2">
@@ -307,7 +311,7 @@ export const ProductDetailModal: React.FC = () => {
                     <p className="text-xs font-bold text-white">{review.title}</p>
                     <p className="text-[10px] text-gray-400 mt-0.5">{review.author}{review.city ? ` · ${review.city}` : ''}</p>
                   </div>
-                  <span className="text-[9px] text-emerald-300 whitespace-nowrap">Verified purchase</span>
+                  {review.verifiedDevotee&&<span className="text-[9px] text-emerald-300 whitespace-nowrap">Verified purchase</span>}
                 </div>
                 <p className="text-xs text-gray-300 mt-2">{review.comment}</p>
                 {(review.photoUrls?.length ? review.photoUrls : review.photoUrl ? [review.photoUrl] : []).map((photoUrl, index) => (
