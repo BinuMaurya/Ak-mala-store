@@ -41,6 +41,7 @@ function Satin({still}:{still:boolean}){
 }
 
 export function RibbonStudio({shop}:{shop:()=>void}){
+ const {setSelectedCategory}=useApp();
  const [chapter,setChapter]=useState(0),[frame,setFrame]=useState(0);
  const [original,setOriginal]=useState(false);
  const [visible,setVisible]=useState(false);
@@ -68,7 +69,7 @@ export function RibbonStudio({shop}:{shop:()=>void}){
     <h1>One ribbon.<br/><em>Many stories.</em></h1>
     <p>Folded into roses for a gift, threaded with pearls for Laddu Gopal.</p>
     <div className="rs-links">
-     <a href="#ribbon-album">Explore designs <ArrowDown size={16}/></a>
+     <a href="#bestsellers-section" onClick={()=>setSelectedCategory('all')}>View collection <ArrowDown size={16}/></a>
      <button onClick={shop}>Shop malas <ArrowRight size={16}/></button>
     </div>
     <div style={{display:'flex',gap:'1rem',order:5,flexWrap:'wrap'}}>
@@ -230,7 +231,7 @@ function Lookbook(){
  <b style={{font:'26px Georgia',letterSpacing:5}}>AK MALA</b>
  <p>Hand-folded ribbon, from shringar to bouquets.</p>
  <div style={{display:'flex',justifyContent:'center',gap:'14px 24px',flexWrap:'wrap',fontSize:14,textDecoration:'underline',textUnderlineOffset:5}}>
- <a href="#create-ribbon">Festival studio</a><a href="#story">Making a mala</a><a href="#reviews-photos">Reviews &amp; photos</a><a href="#mala-fit">Size guide</a><a href="#studio-top">Back to top ↑</a>
+ <a href="#bestsellers-section" onClick={()=>setSelectedCategory('all')}>View collection</a><a href="#ribbon-album">Explore designs</a><a href="#create-ribbon">Festival studio</a><a href="#story">Making a mala</a><a href="#reviews-photos">Reviews &amp; photos</a><a href="#mala-fit">Size guide</a><a href="#studio-top">Back to top ↑</a>
  </div></nav>
  </section>
 }
