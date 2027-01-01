@@ -1,3 +1,4 @@
+import {withPrices,validProductPrices} from './src/data/sizePricing.js';
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -532,7 +533,7 @@ async function getProductCatalog(): Promise<StoreContent['products']> {
     'GET'
   );
   const storedProducts = rows[0]?.content?.products;
-  return Array.isArray(storedProducts) ? storedProducts : products;
+  return (Array.isArray(storedProducts) ? storedProducts : products).map(withPrices);
 }
 
 async function createPaymentQuote(
@@ -757,7 +758,8 @@ app.get('/api/store/content', async (_request: Request, response: Response) => {
       'store_content?id=eq.main&select=content',
       'GET'
     );
-    response.json({ content: rows[0]?.content || null });
+    const store=rows[0]?.content;
+    response.json({content:store && Array.isArray(store.products)?{...store,products:store.products.map(withPrices)}:store||null});
   } catch (error) {
     response.status(502).json({ error: 'Shared store content could not be loaded.' });
   }
@@ -770,6 +772,10 @@ app.put('/api/admin/content', async (request: Request, response: Response) => {
     const content = body.content as Partial<StoreContent> | undefined;
     if (!content || !Array.isArray(content.products) || !content.siteAssets || !Array.isArray(content.galleryItems) || !Array.isArray(content.videosList)) {
       response.status(400).json({ error: 'Invalid store content format.' });
+      return;
+    }
+    if(!content.products.every(validProductPrices)){
+      response.status(400).json({error:'Check all nine size prices before saving.'});
       return;
     }
     await supabaseRequest(
