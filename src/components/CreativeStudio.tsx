@@ -1,4 +1,4 @@
-import {fresh,photos} from './MakerPhotos';
+import {PhotoStudio} from './PhotoStudio';
 import {RibbonBloom} from './RibbonBloom';
 import React,{useRef,useState} from 'react';
 import {useApp} from '../context/AppContext';
@@ -90,6 +90,7 @@ function readDesigns():Design[]{
  }catch{return []}
 }
 export function CreativeStudio(){
+ const [drawing,sketch]=useState(false),[review,selectReview]=useState(0);
  const {reviews,allProducts,setSelectedProductForDetail}=useApp();
  const [mala,mode]=useState(true),[a,primary]=useState(0),[b,secondary]=useState(2),[wrap,wrapping]=useState(2);
  const [drop,length]=useState(129),[count,flowers]=useState(12),[occasion,preset]=useState(-1);
@@ -112,7 +113,7 @@ export function CreativeStudio(){
   persist([d,...saved],'Saved on this device.');
  }
  function edit(d:Design){
-  mode(d.mala);primary(d.a);secondary(d.b);wrapping(d.wrap);length(d.drop);flowers(d.count);message(d.note);preset(-1);box(false);notify('');shelfStatus('');
+  sketch(true);  mode(d.mala);primary(d.a);secondary(d.b);wrapping(d.wrap);length(d.drop);flowers(d.count);message(d.note);preset(-1);box(false);notify('');shelfStatus('');
   document.getElementById('create-ribbon')?.scrollIntoView({block:'start'});
  }
  const gallery=reviews.filter(r=>r.status==='approved'&&r.verifiedDevotee).flatMap(r=>Array.from(new Set([r.photoUrl,...(r.photoUrls||[])])).filter((url):url is string=>!!url&&/^https:\/\//i.test(url)).map(url=>({url,r})));
@@ -164,9 +165,14 @@ export function CreativeStudio(){
    <p style={{fontSize:12,textAlign:'center',margin:0}}>On mobile, you can also press and hold the image to save it.</p>
   </dialog>
   <div className="ac-title"><small>AK MALA &nbsp; ✦ &nbsp; DESIGN STUDIO</small><h2>Make it yours</h2>
-   <div className="ac-tabs"><button aria-pressed={mala} onClick={()=>{mode(true);preset(-1);box(false)}}>Laddu Gopal Shringar</button>
-   <button aria-pressed={!mala} onClick={()=>{mode(false);box(false)}}>Bouquet builder</button></div>
+   <div className="ac-tabs"><button aria-pressed={!drawing&&mala} onClick={()=>{mode(true);sketch(false)}}>Mala</button>
+    <button aria-pressed={!drawing&&!mala} onClick={()=>{mode(false);sketch(false)}}>Bouquet</button>
+    <button aria-pressed={drawing} onClick={()=>sketch(true)}>Sketch tools</button></div>
+    {drawing&&   <div className="ac-tabs"><button aria-pressed={mala} onClick={()=>{mode(true);preset(-1);box(false)}}>Laddu Gopal Shringar</button>
+   <button aria-pressed={!mala} onClick={()=>{mode(false);box(false)}}>Bouquet builder</button></div>}
   </div>
+  {!drawing&&<PhotoStudio key={String(mala)} bouquet={!mala}/>}
+  <div hidden={!drawing}>
   <div className="ac-grid">
    <div className="ac-preview">
     <div className="ac-art">
@@ -197,6 +203,7 @@ export function CreativeStudio(){
     <p>Design only. No order is placed.</p>
    </div>
   </div>
+  </div>
   {saved.length>0&&<div className="ac-shelf"><small>MY DESIGNS · {saved.length} / 8</small>
     <div>{saved.map((d,i)=><div key={i} className="ac-saved">
       <button onClick={()=>edit(d)} aria-label={'Edit saved design '+(i+1)}>
@@ -220,19 +227,12 @@ export function CreativeStudio(){
   </div>
   <div className="ac-community" id="reviews-photos" style={{scrollMarginTop:120}}>
    <small>AK MALA &nbsp; / &nbsp; COMMUNITY</small><h3>Reviews &amp; photos</h3>
-   <aside aria-label="New workshop photographs" style={{display:'flex',justifyContent:'center',gap:10,margin:'18px auto 0'}}>
-    {fresh.map(c=><div key={c.title} style={{width:'min(24vw,115px)'}}>
-     <div style={{position:'relative'}}><img alt={c.views[0]} loading="lazy" style={{borderRadius:14,aspectRatio:'3/4',width:'100%',objectFit:'contain'}} src={photos[c.ids[0]]}/><MalaZoom name={c.title} src={photos[c.ids[0]]}/></div>
-     <span style={{font:'16px Georgia'}}>{c.title}</span>
-    </div>)}
-   </aside>
-   <a href="#originals" style={{display:'inline-block',padding:'11px 19px',border:'1px solid currentColor',borderRadius:32,margin:'12px auto 22px'}}>AK MALA · Original photos ↓</a>
    <h4>Verified customer photos</h4>
-   {gallery.length?<div>{gallery.map(({url,r})=>{
+   {gallery.length?<><div style={{display:'block',maxWidth:390,margin:'auto'}}>{gallery.slice(review%gallery.length,review%gallery.length+1).map(({url,r})=>{
     const product=allProducts.find(p=>p.id===r.productId);
     return <figure key={r.id+url}><div><img loading="lazy" src={url} alt={r.title||'Customer photo'}/><MalaZoom src={url} name="Customer photo"/></div>
      <figcaption>{r.rating}/5 · {r.title}{product&&<button onClick={()=>setSelectedProductForDetail(product)}>{product.name} <ArrowRight size={15}/></button>}</figcaption></figure>
-   })}</div>:<p>Verified customer photos will appear here once approved.</p>}
+   })}</div>{gallery.length>1&&<nav aria-label="Customer photographs" style={{display:'flex',justifyContent:'center',gap:18,alignItems:'center'}}><button onClick={()=>selectReview((review+gallery.length-1)%gallery.length)}>← Previous</button><span>{review%gallery.length+1} / {gallery.length}</span><button onClick={()=>selectReview((review+1)%gallery.length)}>Next →</button></nav>}</>:<p>Verified customer photos will appear here once approved.</p>}
   </div>
  </div></>
 }
