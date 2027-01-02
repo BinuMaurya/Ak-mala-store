@@ -1,6 +1,7 @@
 import React from 'react';
 import {MalaZoom} from './MalaZoom';
 export const photos: Record<number,string> = {
+ 40135:"https://res.cloudinary.com/thau92tz/image/upload/v1798865769/ak-mala/ribbon-studio/40135.webp",40136:"https://res.cloudinary.com/thau92tz/image/upload/v1798865764/ak-mala/ribbon-studio/40136.webp",1798865538033:"https://res.cloudinary.com/thau92tz/image/upload/v1798865774/ak-mala/ribbon-studio/image-1798865538033.webp",
   40110: "https://res.cloudinary.com/thau92tz/image/upload/v1798860323/ak-mala/ribbon-studio/40110.webp",
   40111: "https://res.cloudinary.com/thau92tz/image/upload/v1798860330/ak-mala/ribbon-studio/40111.webp",
   40112: "https://res.cloudinary.com/thau92tz/image/upload/v1798860342/ak-mala/ribbon-studio/40112.webp",
@@ -32,7 +33,7 @@ export const fresh=[
  {title:'Genda',ids:[40113,40114,40115],views:['Yellow ribbon tie','Ivory centre','Marigold folds']},
  {title:'Mogra',ids:[40116,40117,40118,40119],views:['White ribbon tie','Ivory folds','Golden centre','Full length']}
 ];
-export const albums=[...fresh,...chapters];
+export const albums=[...fresh,...chapters,{title:'Rang Mala',ids:[40135,40136,1798865538033],views:['Packed mala','Ribbon detail','Workshop batch']}];
 export const archive=albums.flatMap(c=>c.ids.map((id,i)=>({id,src:photos[id],title:c.title,detail:c.views[i]}))).sort((a,b)=>{
  const rank=(p:typeof a)=>albums.find(c=>c.title===p.title)!.ids.indexOf(p.id);
  return rank(a)-rank(b)
