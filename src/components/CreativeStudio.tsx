@@ -1,3 +1,4 @@
+import {RangMala} from './RangMala';
 import {PhotoStudio,useMalaColours} from './PhotoStudio';
 import {RibbonBloom} from './RibbonBloom';
 import React,{useRef,useState} from 'react';
@@ -96,6 +97,7 @@ export function CreativeStudio(){
  const [drop,length]=useState(129),[count,flowers]=useState(12),[occasion,preset]=useState(-1);
  const [gift,box]=useState(false),[note,message]=useState('With love'),[status,notify]=useState('');
  const selection=useMalaColours();
+ const [rang,showRang]=useState(()=>typeof window!=='undefined'&&location.hash==='#rang-mala');
  const [card,setCard]=useState('');
  const viewer=useRef<HTMLDialogElement>(null);
  const art=useRef<SVGSVGElement>(null);
@@ -113,7 +115,7 @@ export function CreativeStudio(){
   persist([d,...saved],'Saved on this device.');
  }
  function edit(d:Design){
-  sketch(true);  mode(d.mala);primary(d.a);secondary(d.b);wrapping(d.wrap);length(d.drop);flowers(d.count);message(d.note);preset(-1);box(false);notify('');shelfStatus('');
+  showRang(false);sketch(true);  mode(d.mala);primary(d.a);secondary(d.b);wrapping(d.wrap);length(d.drop);flowers(d.count);message(d.note);preset(-1);box(false);notify('');shelfStatus('');
   document.getElementById('create-ribbon')?.scrollIntoView({block:'start'});
  }
  const gallery=reviews.filter(r=>r.status==='approved'&&r.verifiedDevotee).flatMap(r=>Array.from(new Set([r.photoUrl,...(r.photoUrls||[])])).filter((url):url is string=>!!url&&/^https:\/\//i.test(url)).map(url=>({url,r})));
@@ -165,13 +167,14 @@ export function CreativeStudio(){
    <p style={{fontSize:12,textAlign:'center',margin:0}}>On mobile, you can also press and hold the image to save it.</p>
   </dialog>
   <div className="ac-title"><small>AK MALA &nbsp; ✦ &nbsp; DESIGN STUDIO</small><h2>Make it yours</h2>
-   <div className="ac-tabs"><button aria-pressed={!drawing&&mala} onClick={()=>{mode(true);sketch(false)}}>Mala</button>
-    <button aria-pressed={!drawing&&!mala} onClick={()=>{mode(false);sketch(false)}}>Bouquet</button>
-    <button aria-pressed={drawing} onClick={()=>sketch(true)}>Sketch tools</button></div>
+   <div className="ac-tabs" style={{display:'flex',flexWrap:'wrap',justifyContent:'center'}}><button aria-pressed={rang} onClick={()=>{showRang(true);sketch(false)}}>Rang Mala</button><button aria-pressed={!rang&&!drawing&&mala} onClick={()=>{mode(true);sketch(false);showRang(false)}}>Mala</button>
+    <button aria-pressed={!rang&&!drawing&&!mala} onClick={()=>{mode(false);sketch(false);showRang(false)}}>Bouquet</button>
+    <button aria-pressed={drawing} onClick={()=>{showRang(false);sketch(true)}}>Sketch tools</button></div>
     {drawing&&   <div className="ac-tabs"><button aria-pressed={mala} onClick={()=>{mode(true);preset(-1);box(false)}}>Laddu Gopal Shringar</button>
    <button aria-pressed={!mala} onClick={()=>{mode(false);box(false)}}>Bouquet builder</button></div>}
   </div>
-  {!drawing&&<PhotoStudio selection={selection} key={String(mala)} bouquet={!mala}/>}
+  <div hidden={!rang}><RangMala/></div>
+  {!rang&&!drawing&&<PhotoStudio selection={selection} key={String(mala)} bouquet={!mala}/>}
   <div hidden={!drawing}>
   <div className="ac-grid">
    <div className="ac-preview">
