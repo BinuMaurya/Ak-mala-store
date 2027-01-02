@@ -1,3 +1,4 @@
+import {fresh,photos} from './MakerPhotos';
 import {RibbonBloom} from './RibbonBloom';
 import React,{useRef,useState} from 'react';
 import {useApp} from '../context/AppContext';
@@ -219,6 +220,12 @@ export function CreativeStudio(){
   </div>
   <div className="ac-community" id="reviews-photos" style={{scrollMarginTop:120}}>
    <small>AK MALA &nbsp; / &nbsp; COMMUNITY</small><h3>Reviews &amp; photos</h3>
+   <aside aria-label="New workshop photographs" style={{display:'flex',justifyContent:'center',gap:10,margin:'18px auto 0'}}>
+    {fresh.map(c=><div key={c.title} style={{width:'min(24vw,115px)'}}>
+     <div style={{position:'relative'}}><img alt={c.views[0]} loading="lazy" style={{borderRadius:14,aspectRatio:'3/4',width:'100%',objectFit:'contain'}} src={photos[c.ids[0]]}/><MalaZoom name={c.title} src={photos[c.ids[0]]}/></div>
+     <span style={{font:'16px Georgia'}}>{c.title}</span>
+    </div>)}
+   </aside>
    <a href="#originals" style={{display:'inline-block',padding:'11px 19px',border:'1px solid currentColor',borderRadius:32,margin:'12px auto 22px'}}>AK MALA · Original photos ↓</a>
    <h4>Verified customer photos</h4>
    {gallery.length?<div>{gallery.map(({url,r})=>{
