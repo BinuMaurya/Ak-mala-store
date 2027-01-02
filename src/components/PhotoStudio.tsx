@@ -4,7 +4,11 @@ const sources=['https://res.cloudinary.com/thau92tz/image/upload/v1798860816/ak-
 const colors=['#be1022','#ffb40a','#058450','#f668a4','#244acc','#7636b6','#fff2d5'];
 const labels=['Ruby','Yellow','Emerald','Pink','Blue','Violet','Ivory'];
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
-function paint(base:ImageData,ctx:CanvasRenderingContext2D,a:number,b:number,mala:boolean){
+function paint(base:ImageData,ctx:CanvasRenderingContext2D,a:number,b:number,mala:boolean,workshop:boolean){
+ // Flower outline in the original 39924 portrait, excluding the reflective wrap.
+ const edges=[[67,140],[101,154],[137,146],[158,167],[176,153],[215,158],[232,190],[275,197],[284,223],[302,241],[280,269],[288,291],[318,314],[314,352],[291,373],[296,391],[281,406],[272,427],[256,439],[239,447],[201,446],[180,435],[148,435],[122,407],[92,400],[76,386],[67,364],[66,335],[41,317],[26,294],[34,281],[34,250],[11,230],[8,194],[20,179],[37,178],[49,150]];
+ const outline=new Path2D();
+ edges.forEach(([x,y])=>outline.lineTo(x*base.width/369,y*base.height/492));outline.closePath();
  const out=ctx.createImageData(base.width,base.height),src=base.data,d=out.data;d.set(src);
  const tones=[a,b].map(i=>i<0?null:colors[i].slice(1).match(/../g)!.map(x=>parseInt(x,16)/255));
  for(let k=0;k<src.length;k+=4){
@@ -26,7 +30,11 @@ function paint(base:ImageData,ctx:CanvasRenderingContext2D,a:number,b:number,mal
     d[k+j]=src[k+j]*(1-mask)+255*mask*target;
   }
  }
- ctx.putImageData(out,0,0);
+ if(!workshop){ctx.putImageData(out,0,0);return}
+ const layer=document.createElement('canvas');layer.width=base.width;layer.height=base.height;
+ layer.getContext('2d')!.putImageData(out,0,0);
+ ctx.putImageData(base,0,0);
+ ctx.save();ctx.clip(outline);ctx.drawImage(layer,0,0);ctx.restore();
 }
 export function PhotoStudio({bouquet}:{bouquet:boolean}){
  const [real,setReal]=useState(false),[a,A]=useState(-1),[b,B]=useState(-1),[before,compare]=useState(false);
@@ -50,8 +58,8 @@ export function PhotoStudio({bouquet}:{bouquet:boolean}){
    if(!base||!canvas.current)return;
    const ctx=canvas.current.getContext('2d')!;
    if(before||(a===-1&&b===-1))ctx.putImageData(base,0,0);
-   else paint(base,ctx,a,b,!bouquet);
- },[base,a,b,before,bouquet]);
+   else paint(base,ctx,a,b,!bouquet,real);
+ },[base,a,b,before,bouquet,real]);
  function swatches(label:string,value:number,set:(v:number)=>void,original:number){
   return <div style={{marginBottom:12}}><p style={{margin:'0 0 6px'}}>{label} · <b>{labels[value<0?original:value]}</b></p>
    <div style={{display:'flex',justifyContent:'center',gap:'clamp(5px,2vw,13px)'}}>{colors.map((color,i)=>
