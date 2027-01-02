@@ -97,6 +97,10 @@ export function CreativeStudio(){
  const [drop,length]=useState(129),[count,flowers]=useState(12),[occasion,preset]=useState(-1);
  const [gift,box]=useState(false),[note,message]=useState('With love'),[status,notify]=useState('');
  const selection=useMalaColours();
+ React.useEffect(()=>{
+   const open=()=>{if(window.location.hash==='#rang-mala'){showRang(true);sketch(false);document.getElementById('create-ribbon')?.scrollIntoView({block:'start'})}};
+   open();window.addEventListener('hashchange',open);return()=>window.removeEventListener('hashchange',open);
+ },[]);
  const [rang,showRang]=useState(()=>typeof window!=='undefined'&&location.hash==='#rang-mala');
  const [card,setCard]=useState('');
  const viewer=useRef<HTMLDialogElement>(null);
