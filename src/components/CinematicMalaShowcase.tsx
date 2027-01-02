@@ -61,9 +61,8 @@ export const CinematicMalaShowcase: React.FC = () => {
 
         <div className="ak-cinematic-frame relative grid items-center gap-8 rounded-[28px] p-3 sm:rounded-[36px] sm:p-5 lg:grid-cols-[1.12fr_.88fr] lg:gap-10">
           <div className="relative min-w-0">
-            <div className="ak-cinematic-photo relative overflow-hidden rounded-[22px] sm:rounded-[28px]">
+            <div key={JSON.stringify([product.id, image])} className="ak-cinematic-photo relative overflow-hidden rounded-[22px] sm:rounded-[28px]">
               <motion.img
-                key={image}
                 src={image}
                 alt={product.name}
                 style={reduceMotion ? undefined : { scale: imageScale, y: imageY }}
@@ -79,7 +78,7 @@ export const CinematicMalaShowcase: React.FC = () => {
               <div className="absolute left-4 top-4 rounded-full border border-white/50 bg-[#4e1024]/80 px-3 py-1.5 text-[9px] font-bold tracking-[.18em] text-[#fff3d7] backdrop-blur">
                 DESIGN {String(safeIndex + 1).padStart(2, '0')} / {String(products.length).padStart(2, '0')}
               </div>
-              <MalaZoom key={image} src={image} name={product.name}/>
+              <MalaZoom src={image} name={product.name}/>
               <button
                 type="button"
                 onClick={() => setSelectedProductForDetail(product)}
