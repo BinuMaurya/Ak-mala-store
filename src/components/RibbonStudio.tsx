@@ -74,7 +74,7 @@ export function RibbonStudio({shop}:{shop:()=>void}){
     </div>
     <div style={{display:'flex',gap:'1rem',order:5,flexWrap:'wrap'}}>
      <a href="#ribbon-rose" className="ac-jump">3D ribbon rose ↓</a>
-     <a href="#create-ribbon" className="ac-jump">Shringar &amp; bouquets ↓</a>
+     <a href="#create-ribbon" className="ac-jump">Try ribbon colours ↓</a>
     </div>
     <div style={{display:'flex',gap:'1rem',order:6}}>
      <a href="#reviews-photos" className="ac-jump">Reviews &amp; photos ↓</a>
@@ -134,7 +134,7 @@ export function RibbonStudio({shop}:{shop:()=>void}){
      <small style={{letterSpacing:3,color:'#efc688'}}>THE SATIN COLLECTION</small>
      <h2 style={{font:'normal clamp(32px,4vw,66px)/1.1 Georgia',margin:'16px 0'}}>Panna, Genda<br/>&amp; Mogra</h2>
      <p style={{lineHeight:1.65}}>Panna pairs red with emerald green. Genda and Mogra reverse the same three colours, finishing in marigold and ivory.</p>
-     <a href="#originals" style={{display:'inline-block',borderBottom:'1px solid',paddingBottom:5,margin:'20px 0'}}>Explore original photos ↓</a>
+     <a href="#create-ribbon" style={{display:'inline-block',borderBottom:'1px solid',paddingBottom:5,margin:'20px 0'}}>Try ribbon colours ↓</a>
      <small style={{display:'block',color:'#ead0b7'}}>AI studio illustration · See workshop photos for exact details.</small>
     </div>
   </section>
@@ -209,19 +209,19 @@ function Lookbook(){
  @media(max-width:650px){.akshots{grid-template-columns:repeat(2,1fr);gap:16px 12px}.akfoil button{font-size:13px;padding:9px 11px}.akfit{padding:28px 14px}.akpick b{font-size:17px}.akshots b{font-size:18px}}
  @media(prefers-reduced-motion:reduce){.akshots button:hover img{transform:none}}
  `}</style>
- <small>01 &nbsp; / &nbsp; AK MALA ORIGINALS</small>
+ <details><summary style={{cursor:"pointer",font:"21px Georgia",padding:12}}>AK MALA · Workshop photos ({archive.length})</summary>
  <h2>From our workshop</h2>
  <p>See the ribbon folds, pearl details and finished pieces in our original photographs.</p>
  <div className="akfoil">{['All',...albums.map(c=>c.title)].map((t,i)=><button key={t} aria-pressed={filter===t} onClick={()=>{filterBy(t);show(0);focusPhoto(0)}}>{['All','Red & green','Yellow tie','White tie','Bouquets','Red malas','Blue malas'][i]||t}</button>)}</div>
- <div className="akshots">{list.slice(page*6,page*6+6).map((p,i)=><motion.button key={p.id} initial={reduced?false:{opacity:0,y:24}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:reduced?0:i*.055}} onClick={()=>{focusPhoto(page*6+i);magnify(false);viewer.current?.showModal()}}>
- <span><img loading="lazy" src={p.src} alt=""/></span><b>{p.title}</b><em>{p.detail} ↗</em>
+ <div className="akshots" style={{display:"block",maxWidth:325}}>{list.slice(page,page+1).map((p,i)=><motion.button key={p.id} initial={reduced?false:{opacity:0,y:24}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:reduced?0:i*.055}} onClick={()=>{focusPhoto(page+i);magnify(false);viewer.current?.showModal()}}>
+ <span style={{borderRadius:16}}><img style={{objectFit:"contain",aspectRatio:"3/4"}} loading="lazy" src={p.src} alt=""/></span><b>{p.title}</b><em>{p.detail} ↗</em>
  </motion.button>)}</div>
- <div className="akfoil">{page>0&&<button onClick={()=>turnPage(page-1)}>← Previous</button>}<span aria-live="polite">{page*6+1}–{Math.min(page*6+6,list.length)} of {list.length} photos</span>{(page+1)*6<list.length&&<button onClick={()=>turnPage(page+1)}>Next photos →</button>}</div>
+ <div className="akfoil">{page>0&&<button onClick={()=>turnPage(page-1)}>← Previous</button>}<span aria-live="polite">{page+1} of {list.length} photos</span>{page+1<list.length&&<button onClick={()=>turnPage(page+1)}>Next photo →</button>}</div>
  <dialog ref={viewer} className="akviewer" aria-label="Photo close-up" onKeyDown={e=>{if(!zoom&&e.key==='ArrowRight')shift(1);if(!zoom&&e.key==='ArrowLeft')shift(-1)}}>
  <header><span aria-live="polite">{current.title} · {current.detail} · {index+1}/{list.length}</span><button aria-label="Close photo" onClick={()=>viewer.current?.close()}><X/></button></header>
  <button key={current.id} className="aklarge" aria-label="Magnify photograph" aria-pressed={zoom} onClick={()=>magnify(!zoom)}><img loading="lazy" src={current.src} alt={current.detail}/></button>
  <nav><button aria-label="Previous photo" onClick={()=>shift(-1)}><ArrowLeft/></button><button onClick={()=>magnify(!zoom)}>{zoom?'Fit image':'Zoom in +'}</button><button aria-label="Next photo" onClick={()=>shift(1)}><ArrowRight/></button></nav>
- </dialog>
+ </dialog></details>
  <div className="akfit" id="mala-fit">
  <small>02 &nbsp; / &nbsp; SIZE GUIDE</small><h2>Find your mala</h2>
  <p>Lay a mala that fits flat beside a ruler. Compare the full length and hanging drop with the product details before ordering. One inch equals 2.54 cm.</p>
