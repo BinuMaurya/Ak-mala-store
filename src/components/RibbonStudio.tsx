@@ -1,4 +1,4 @@
-import {photos,chapters,archive} from './MakerPhotos';
+import {photos,chapters,archive,albums} from './MakerPhotos';
 import {useApp} from '../context/AppContext';
 import {CreativeStudio} from './CreativeStudio';
 import React, {useEffect,useRef,useState} from 'react';
@@ -128,6 +128,16 @@ export function RibbonStudio({shop}:{shop:()=>void}){
     </div>
    </div>
   </div>
+  <section aria-label="New satin ribbon designs" style={{background:'#481322',color:'#fff4dc',display:'flex',flexWrap:'wrap',alignItems:'center'}}>
+    <motion.img initial={false} whileInView={{opacity:1}} loading="lazy" width="1536" height="1024" style={{flex:'1.35 1 440px',minWidth:0,width:'100%',height:'auto'}} src="https://res.cloudinary.com/thau92tz/image/upload/v1798860391/ak-mala/ribbon-studio/studio401.webp" alt="Studio illustration of Panna, Genda and Mogra satin malas"/>
+    <div style={{flex:'1 1 320px',padding:'clamp(26px,5vw,84px)',textAlign:'left'}}>
+     <small style={{letterSpacing:3,color:'#efc688'}}>THE SATIN COLLECTION</small>
+     <h2 style={{font:'normal clamp(32px,4vw,66px)/1.1 Georgia',margin:'16px 0'}}>Panna, Genda<br/>&amp; Mogra</h2>
+     <p style={{lineHeight:1.65}}>Panna pairs red with emerald green. Genda and Mogra reverse the same three colours, finishing in marigold and ivory.</p>
+     <a href="#originals" style={{display:'inline-block',borderBottom:'1px solid',paddingBottom:5,margin:'20px 0'}}>Explore original photos ↓</a>
+     <small style={{display:'block',color:'#ead0b7'}}>AI studio illustration · See workshop photos for exact details.</small>
+    </div>
+  </section>
   <CreativeStudio/>
   <Lookbook/>
  </div>
@@ -202,7 +212,7 @@ function Lookbook(){
  <small>01 &nbsp; / &nbsp; AK MALA ORIGINALS</small>
  <h2>From our workshop</h2>
  <p>See the ribbon folds, pearl details and finished pieces in our original photographs.</p>
- <div className="akfoil">{['All',...chapters.map(c=>c.title)].map((t,i)=><button key={t} aria-pressed={filter===t} onClick={()=>{filterBy(t);show(0);focusPhoto(0)}}>{['All','Bouquets','Red malas','Blue malas'][i]||t}</button>)}</div>
+ <div className="akfoil">{['All',...albums.map(c=>c.title)].map((t,i)=><button key={t} aria-pressed={filter===t} onClick={()=>{filterBy(t);show(0);focusPhoto(0)}}>{['All','Red & green','Yellow tie','White tie','Bouquets','Red malas','Blue malas'][i]||t}</button>)}</div>
  <div className="akshots">{list.slice(page*6,page*6+6).map((p,i)=><motion.button key={p.id} initial={reduced?false:{opacity:0,y:24}} whileInView={{opacity:1,y:0}} viewport={{once:true}} transition={{delay:reduced?0:i*.055}} onClick={()=>{focusPhoto(page*6+i);magnify(false);viewer.current?.showModal()}}>
  <span><img loading="lazy" src={p.src} alt=""/></span><b>{p.title}</b><em>{p.detail} ↗</em>
  </motion.button>)}</div>
