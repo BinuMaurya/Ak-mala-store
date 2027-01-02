@@ -1,8 +1,8 @@
-import {PhotoStudio} from './PhotoStudio';
+import {PhotoStudio,useMalaColours} from './PhotoStudio';
 import {RibbonBloom} from './RibbonBloom';
 import React,{useRef,useState} from 'react';
 import {useApp} from '../context/AppContext';
-import {Gift,Download,ArrowRight,ChevronRight} from 'lucide-react';
+import {Gift,Download,ArrowRight} from 'lucide-react';
 import {MalaZoom} from './MalaZoom';
 const idol='https://res.cloudinary.com/thau92tz/image/upload/v1798804557/ak-mala/ribbon-studio/atelier-gopal.webp';
 const palette=['#c51a34','#f675a2','#ef9018','#173fbb','#12745d','#833bad','#fff2cf'];
@@ -95,7 +95,7 @@ export function CreativeStudio(){
  const [mala,mode]=useState(true),[a,primary]=useState(0),[b,secondary]=useState(2),[wrap,wrapping]=useState(2);
  const [drop,length]=useState(129),[count,flowers]=useState(12),[occasion,preset]=useState(-1);
  const [gift,box]=useState(false),[note,message]=useState('With love'),[status,notify]=useState('');
- const [step,stage]=useState(0);
+ const selection=useMalaColours();
  const [card,setCard]=useState('');
  const viewer=useRef<HTMLDialogElement>(null);
  const art=useRef<SVGSVGElement>(null);
@@ -171,7 +171,7 @@ export function CreativeStudio(){
     {drawing&&   <div className="ac-tabs"><button aria-pressed={mala} onClick={()=>{mode(true);preset(-1);box(false)}}>Laddu Gopal Shringar</button>
    <button aria-pressed={!mala} onClick={()=>{mode(false);box(false)}}>Bouquet builder</button></div>}
   </div>
-  {!drawing&&<PhotoStudio key={String(mala)} bouquet={!mala}/>}
+  {!drawing&&<PhotoStudio selection={selection} key={String(mala)} bouquet={!mala}/>}
   <div hidden={!drawing}>
   <div className="ac-grid">
    <div className="ac-preview">
@@ -213,18 +213,13 @@ export function CreativeStudio(){
       <button aria-label={'Remove saved design '+(i+1)} onClick={()=>persist(saved.filter((_,n)=>i!==n),'Removed from this device.')}>Remove</button>
     </div>)}</div>
   </div>}
-  <div className="ac-craft" id="story" style={{scrollMarginTop:120}}>
-    <div><small>THE MAKING OF A MALA · 0{step+1} / 03</small><h3>{steps[step][0]}</h3><p>{steps[step][1]}</p>
-     <button onClick={()=>stage((step+1)%3)}>{step===2?'Start again':'Next step'} <ChevronRight size={19}/></button></div>
-    <svg viewBox="0 0 500 195" aria-label="Illustrated ribbon craft sequence" role="img" key={step}>
-     <path d="M24 26Q237 260 476 26" fill="none" stroke="#d29862" strokeWidth="3"/>
-     {Array.from({length:21},(_,i)=>{
-      const t=i/20,x=24+t*452,y=26+468*t*(1-t);
-      return <g key={i} className="ac-bead" style={{animationDelay:i*.045+'s'}}>{i%3===1?(step>0?<circle cx={x} cy={y} r="11" fill="url(#pearl)"/>:null):<Rose x={x} y={y} r={19} color={i%2?a:b}/>}</g>
-     })}
-     {step===2&&<><circle cx="250" cy="165" r="9" fill="url(#pearl)"/><Rose x={250} y={182} r={12} color={a}/></>}
-    </svg>
-  </div>
+  <section id="story" aria-label="Ganpati Shringar" style={{scrollMarginTop:110}}>
+   <PhotoStudio idol bouquet={false} selection={selection}/>
+   <details style={{maxWidth:790,margin:'18px auto',padding:'12px 18px',color:'#531328'}}>
+    <summary style={{cursor:'pointer',textAlign:'center'}}>How we make a mala</summary>
+    {steps.map(([title,detail])=><p key={title} style={{marginTop:10}}><b>{title}</b> · {detail}</p>)}
+   </details>
+  </section>
   <div className="ac-community" id="reviews-photos" style={{scrollMarginTop:120}}>
    <small>AK MALA &nbsp; / &nbsp; COMMUNITY</small><h3>Reviews &amp; photos</h3>
    <h4>Verified customer photos</h4>
